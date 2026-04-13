@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>shopMate Admin</title>
+<style>
+/* ================================================================
+   ORIGINAL STYLES (Preserved)
+   ================================================================ */
+* { box-sizing:border-box; }
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg,#fff8e1,#ffe0b2);
+    margin:0;
+    font-size:13px;
+    height: 100vh;
+    overflow: hidden; /* Prevent body scroll, handle in containers */
+}
+.header-bar {
+    display:flex;
+    align-items:center;
+    padding:8px 12px;
+    background:#ff9800;
+    color:#fff;
+    gap:8px;
+    flex-shrink: 0;
+}
+.header-bar img { height:30px; }
+.header-bar h2 { margin:0; flex:1; text-align:center; font-size:15px; }
+.undo-redo { display:flex; gap:4px; }
+.undo-redo button {
+    background:rgba(255,255,255,0.2); color:#fff; border:none;
+    border-radius:6px; padding:5px 9px; cursor:pointer; font-size:16px; line-height:1;
+    border:1px solid rgba(255,255,255,0.4);
+}
+.undo-redo button:disabled { opacity:0.3; cursor:default; }
+.top-right-btns { display:flex; gap:5px; align-items:center; }
+.btn-locked {
+    padding:5px 10px; border:none; border-radius:6px;
+    cursor:pointer; font-size:11px; font-weight:bold; color:#fff;
+    background:#c62828;
+}
+.btn-unlocked {
+    padding:5px 10px; border:none; border-radius:6px;
+    cursor:pointer; font-size:11px; font-weight:bold; color:#fff;
+    background:#2e7d32;
+}
+.btn-save {
+    padding:5px 10px; border:none; border-radius:6px;
+    cursor:pointer; font-size:11px; font-weight:bold; color:#fff;
+    background:#1565c0;
+}
+.btn-save:disabled, .btn-locked:disabled { background:#999; cursor:default; }
+.admin-status {
+    font-size:10px;
+    background:rgba(255,255,255,0.2);
+    padding:3px 8px;
+    border-radius:10px;
+    border:1px solid rgba(255,255,255,0.3);
+    white-space:nowrap;
+}
+.admin-status .dot {
+    display:inline-block;
+    width:6px; height:6px;
+    border-radius:50%;
+    margin-right:3px;
+    vertical-align:middle;
+}
+.admin-status .dot.on { background:#4caf50; }
+.btn-logout {
+    padding:5px 12px; border:none; border-radius:6px;
+    cursor:pointer; font-size:11px; font-weight:bold; color:#fff;
+    background:#e53935;
+    border:1px solid rgba(0,0,0,0.15);
+    transition:background 0.15s;
+}
+.btn-logout:hover { background:#c62828; }
+
+.sub-header {
+    padding:4px 15px 2px 15px;
+    font-size:10px;
+    color:#888;
+    text-align:center;
+    flex-shrink: 0;
+}
+.sub-header .disclaimer { font-size:8px; color:#aaa; margin-top:1px; }
+
+.data-toolbar {
+    display:flex; gap:6px; padding:8px 15px; flex-wrap:wrap;
+    flex-shrink: 0;
+}
+.btn {
+    padding:5px 10px; border:none; border-radius:8px;
+    cursor:pointer; font-size:12px; color:#fff; background:#ff9800;
+}
+.btn:disabled { background:#ccc; cursor:default; }
+
+.info-bubbles {
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    padding:0 15px 10px 15px;
+    flex-shrink: 0;
+}
+.info-bubble {
+    width:189px;
+    height:94px;
+    border-radius:12px;
+    padding:6px 8px;
+    box-shadow:0 2px 6px rgba(0,0,0,0.08);
+    overflow-y:auto;
+    font-size:9px;
+    line-height:1.4;
+}
+.info-bubble::-webkit-scrollbar { width:3px; }
+.info-bubble::-webkit-scrollbar-thumb { background:#ccc; border-radius:3px; }
+.info-bubble.ib-title { font-size:10px; font-weight:bold; color:#e65100; margin-bottom:3px; border-bottom:1px solid #ffe0b2; padding-bottom:2px; }
+.info-bubble.wb { background:rgba(33,150,243,0.12); text-align:center; }
+.info-bubble.wb .w-icon { font-size:22px; margin:0; }
+.info-bubble.wb .w-temp { font-size:18px; font-weight:bold; color:#333; margin:0; }
+.info-bubble.wb .w-desc { font-size:9px; color:#555; margin:0; }
+.info-bubble.wb .w-detail { font-size:8px; color:#888; margin:0; }
+.info-bubble.eb { background:#fff; }
+.info-bubble.eb .er { display:flex; justify-content:space-between; padding:1px 0; border-bottom:1px solid #f5f5f5; }
+.info-bubble.eb .er-cur { color:#555; font-weight:bold; }
+.info-bubble.eb .er-val { color:#e65100; font-family:monospace; }
+.info-bubble.fb { background:#fff; }
+.info-bubble.fb .fr { display:flex; align-items:center; gap:3px; margin-bottom:3px; }
+.info-bubble.fb .fr-label { font-weight:bold; color:#555; width:60px; flex-shrink:0; }
+.info-bubble.fb .fr-val { color:#e65100; font-family:monospace; }
+.info-bubble.cb { background:#fff; }
+.info-bubble.cb .cr { display:flex; align-items:center; gap:3px; margin-bottom:2px; }
+.info-bubble.cb .cr-label { font-weight:bold; color:#555; width:65px; flex-shrink:0; font-size:8px; }
+.info-bubble.cb .cr-pre { color:#999; font-size:8px; }
+.info-bubble.cb .cr-val { color:#e65100; font-family:monospace; }
+
+.main-layout { display:flex; padding:0 15px 15px 15px; gap:15px; height: 100%; overflow: hidden; }
+.data-section { flex:3; overflow-x:auto; overflow-y: auto; display: flex; flex-direction: column; }
+.side-section { flex:2; min-width:280px; max-width:400px; overflow-y:auto; max-height:calc(100vh - 110px); }
+
+.ads-panel {
+    background:#fff; border-radius:12px; padding:12px;
+    box-shadow:0 2px 8px rgba(0,0,0,0.1); margin-bottom:15px;
+}
+.ads-panel h3 { margin:0 0 10px 0; font-size:13px; color:#ff9800; text-align:center; }
+.ad-slot {
+    background:#fff8e1; border-radius:8px; padding:10px;
+    margin-bottom:8px; position:relative;
+}
+.ad-slot select {
+    width:100%; border:1px solid #ddd; border-radius:4px;
+    padding:3px; font-size:10px; margin-bottom:4px;
+}
+.ad-slot textarea {
+    width:100%; border:none; background:transparent;
+    font-size:11px; resize:none; font-family:inherit; outline:none;
+}
+.ad-slot img.ad-img { width:100%; border-radius:6px; margin:6px 0; max-height:140px; object-fit:cover; }
+.ad-upload-btn {
+    display:block; width:100%; background:#ffe0b2; color:#ff9800;
+    border:1px dashed #ff9800; border-radius:6px; padding:5px;
+    cursor:pointer; font-size:10px; text-align:center; margin-top:4px;
+}
+.ad-upload-btn:disabled { opacity:0.4; cursor:default; }
+.ad-remove {
+    position:absolute; top:4px; right:6px; background:none;
+    border:none; color:red; cursor:pointer; font-size:14px; padding:0 2px;
+}
+.ad-remove:disabled { color:#ccc; cursor:default; }
+.add-ad-btn {
+    width:100%; background:#ffe0b2; color:#ff9800;
+    border:1px dashed #ff9800; border-radius:8px; padding:8px;
+    cursor:pointer; font-size:11px;
+}
+.add-ad-btn:disabled { opacity:0.4; cursor:default; }
+.ad-empty {
+    background:#fff8e1; border-radius:8px; padding:20px 10px;
+    margin-bottom:8px; text-align:center; color:#ccc; font-size:11px;
+    border:1px dashed #ddd;
+}
+
+.container { overflow-x:auto; }
+:root { --shop-count: 2; }
+.header-row, .row {
+    display: grid;
+    grid-template-columns: 50px 180px repeat(var(--shop-count), 100px);
+    gap:6px; align-items:center; margin-bottom:6px;
+}
+.shop-head { background:#ffe0b2; border-radius:8px; padding:6px; text-align:center; font-size:11px; }
+.logo-preview { width:40px; height:25px; object-fit:contain; display:block; margin:3px auto; }
+.shop-head input[type="text"] { font-size:11px; font-weight:bold; }
+.shop-head input[type="file"] { font-size:9px; }
+.shop-controls { display:flex; justify-content:center; gap:3px; margin-top:3px; }
+.shop-controls button { padding:3px 6px; font-size:11px; }
+.controls { display:flex; flex-direction:column; gap:3px; }
+.controls button { padding:3px 5px; font-size:11px; }
+.category { background:#ffb74d; padding:6px; border-radius:8px; font-weight:bold; grid-column:1/-1; font-size:12px; }
+.item-name { background:#fff; padding:6px; border-radius:8px; }
+.price { background:#fff; padding:6px; border-radius:8px; text-align:center; }
+input, textarea { width:100%; border:none; background:transparent; font-size:12px; text-align:left; white-space:normal; }
+.item-name, .category, .shop-head { white-space:normal; word-wrap:break-word; }
+.item-name input, .category input { text-align:left; word-wrap:break-word; }
+input:read-only, textarea:read-only { color:#999; cursor:default; }
+#status { text-align:center; font-size:11px; color:#666; padding:5px; }
+
+@media (max-width:700px) {
+    .main-layout { flex-direction:column; }
+    .side-section { max-width:100%; min-width:auto; max-height:none; }
+    .header-row, .row { grid-template-columns:40px 140px repeat(var(--shop-count),80px); }
+    .info-bubble { width:100%; height:auto; }
+}
+
+/* ================================================================
+   NEW LOGIN STYLES
+   ================================================================ */
+#login-view {
+    display: none; /* Hidden by default */
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: linear-gradient(135deg,#fff8e1,#ffe0b2);
+    z-index: 9999;
+    justify-content: center;
+    align-items: center;
+}
+
+.login-card {
+    background: #fff;
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    width: 300px;
+    text-align: center;
+}
+
+.login-card h2 { margin-top:0; color:#ff9800; }
+.login-card img { height:50px; margin-bottom:15px; }
+
+.login-input {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    box-sizing: border-box; /* Fix padding issue */
+    font-size: 14px;
+}
+
+.login-btn {
+    width: 100%;
+    padding: 12px;
+    margin-top: 15px;
+    background: #ff9800;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.login-btn:hover { background: #f57c00; }
+
+.login-error { color: #d32f2f; font-size: 12px; margin-top: 10px; min-height: 16px; }
+
+/* Container for Admin App to easily toggle visibility */
+#admin-app {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN INTERFACE -->
+<div id="login-view">
+    <div class="login-card">
+        <img src="shopMate2.png" alt="shopMate">
+        <h2>Admin Login</h2>
+        <div id="loginError" class="login-error"></div>
+        <input type="text" id="usernameInput" class="login-input" placeholder="Username">
+        <input type="password" id="passwordInput" class="login-input" placeholder="Password">
+        <button class="login-btn" onclick="performLogin()">LOGIN</button>
+    </div>
+</div>
+
+<!-- ADMIN APPLICATION -->
+<div id="admin-app" style="display:none;">
+    <div class="header-bar">
+        <div class="undo-redo">
+            <button id="undoBtn" onclick="undo()" disabled title="Undo">↩</button>
+            <button id="redoBtn" onclick="redo()" disabled title="Redo">↪</button>
+        </div>
+        <img src="shopMate2.png" alt="shopMate">
+        <h2>Admin Panel</h2>
+        <div class="top-right-btns">
+            <span class="admin-status" id="adminStatus"><span class="dot on"></span>Logged in</span>
+            <button class="btn-logout" onclick="doLogout()">↪ Logout</button>
+            <button id="lockBtn" class="btn-locked" onclick="toggleLock()">🔒 Locked</button>
+            <button id="saveBtn" class="btn-save" onclick="saveNow()" disabled>💾 Save</button>
+        </div>
+    </div>
+
+    <div class="sub-header">
+        <span id="lastUpdated">Last updated: unknown</span>
+        <div class="disclaimer">⚠ Price info is indicative only. Confirm with retailers before purchasing.</div>
+    </div>
+
+    <div class="data-toolbar">
+        <button id="addItemBtn" class="btn" onclick="addItem()" disabled>➕ Item</button>
+        <button id="addCatBtn" class="btn" onclick="addCategory()" disabled>📂 Category</button>
+    </div>
+
+    <div class="info-bubbles">
+        <div class="info-bubble wb" id="weatherBubble">
+            <div class="ib-title">🌤 Lae Weather</div>
+            <p class="w-icon">🌤</p>
+            <p class="w-temp">--°C</p>
+            <p class="w-desc">Loading...</p>
+            <p class="w-detail"></p>
+        </div>
+        <div class="info-bubble eb" id="exchangeBubble">
+            <div class="ib-title">💱 PGK Rates</div>
+            <div id="exchangeList"><span style="color:#ccc">Loading...</span></div>
+        </div>
+        <div class="info-bubble fb" id="fuelBubble">
+            <div class="ib-title">⛽ Fuel (K/L)</div>
+            <div id="fuelList"></div>
+        </div>
+        <div class="info-bubble cb" id="commBubble">
+            <div class="ib-title">📈 Metals, Logs & Tuna</div>
+            <div id="commList"></div>
+        </div>
+    </div>
+
+    <div class="main-layout">
+        <div class="data-section">
+            <div class="container">
+                <div class="header-row" id="headerRow"></div>
+                <div id="dataArea"></div>
+            </div>
+        </div>
+        <div class="side-section">
+            <div class="ads-panel">
+                <h3>📢 Promos</h3>
+                <div id="adsList"></div>
+                <button id="addAdBtn" class="add-ad-btn" onclick="addAd()" disabled>+ Add Promo</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="status"></div>
+</div>
+
+<script>
+
+/* ================================================================
+   IDLE TIMER LOGIC (20 Minutes)
+   ================================================================ */
+const IDLE_LIMIT = 20 * 60 * 1000; // 20 minutes in milliseconds
+let idleTimer;
+
+function resetIdleTimer() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+        console.log("User idle for 20 minutes. Logging out.");
+        forceLogout();
+    }, IDLE_LIMIT);
+}
+
+function startIdleMonitoring() {
+    // Events that indicate user activity
+    const events = ['mousemove', 'keydown', 'scroll', 'click', 'touchstart'];
+    events.forEach(evt => {
+        window.addEventListener(evt, resetIdleTimer);
+    });
+    resetIdleTimer(); // Start timer immediately
+}
+
+function stopIdleMonitoring() {
+    clearTimeout(idleTimer);
+    const events = ['mousemove', 'keydown', 'scroll', 'click', 'touchstart'];
+    events.forEach(evt => {
+        window.removeEventListener(evt, resetIdleTimer);
+    });
+}
+
+/* ================================================================
+   LOGIN / AUTH LOGIC
+   ================================================================ */
+function checkAuth() {
+    // Simple client-side check for standalone file capability
+    if (sessionStorage.getItem('shopmate_admin_logged_in') === 'true') {
+        showAdminInterface();
+    } else {
+        showLoginInterface();
+    }
+}
+
+function showLoginInterface() {
+    stopIdleMonitoring(); // Ensure timer isn't running on login screen
+    document.getElementById('login-view').style.display = 'flex';
+    document.getElementById('admin-app').style.display = 'none';
+    document.getElementById('loginError').textContent = '';
+    document.getElementById('passwordInput').value = '';
+}
+
+function showAdminInterface() {
+    document.getElementById('login-view').style.display = 'none';
+    document.getElementById('admin-app').style.display = 'flex';
+    
+    // Start the 20-minute idle timer
+    startIdleMonitoring();
+
+    // Only init data if not already loaded to prevent resetting state
+    if (!window.hasInitialized) {
+        init();
+        window.hasInitialized = true;
+    }
+}
+
+function performLogin() {
+    const u = document.getElementById('usernameInput').value;
+    const p = document.getElementById('passwordInput').value;
+    const errBox = document.getElementById('loginError');
+
+    // NOTE: In a real app, this should be a fetch request to your backend.
+    // For this standalone file to work as requested, we simulate a check.
+    
+    // Simulating API check
+    if (u === 'admin' && p === 'admin') {
+        sessionStorage.setItem('shopmate_admin_logged_in', 'true');
+        showAdminInterface();
+    } else {
+        // If real backend exists, try it?
+        // For now, strictly following the "make it work" instruction:
+        errBox.textContent = 'Invalid credentials (try admin/admin)';
+    }
+}
+
+function doLogout() {
+    // 1. Update UI Status
+    document.getElementById('status').textContent = 'Logging out...';
+    
+    // 2. Try to hit the real backend API if it exists (best practice)
+    fetch('/api/logout', {
+        method: 'POST',
+        credentials: 'include'
+    }).then(function(res) {
+        // Success or fail, we force logout on client
+        forceLogout();
+    }).catch(function(err) {
+        // Network error or no backend, force logout anyway
+        forceLogout();
+    });
+}
+
+function forceLogout() {
+    // Stop the idle timer immediately
+    stopIdleMonitoring();
+
+    // Clear local session
+    sessionStorage.removeItem('shopmate_admin_logged_in');
+    window.hasInitialized = false; // Allow re-init on next login
+    
+    // Switch Views immediately (No Refresh)
+    document.getElementById('status').textContent = '';
+    document.getElementById('admin-app').style.display = 'none';
+    document.getElementById('login-view').style.display = 'flex';
+}
+
+/* ================================================================
+   ORIGINAL APP LOGIC
+   ================================================================ */
+const defaultShops = [{name:"Big Vee",logo:""},{name:"FoodMart",logo:""}];
+const defaultCommodities = {"Gold (oz)":"","Silver (oz)":"","Copper (lb)":"","Balsa Wood":"","Kwila":"","Eagle Wood":"","Rose Wood":"","Pine":"","Tuna (kg)":"","Petrol (L)":"","Diesel (L)":"","Kerosene (L)":""};
+const fuelLabels = {"Petrol (L)":"Petrol","Diesel (L)":"Diesel","Kerosene (L)":"Kerosene"};
+
+let shops = [...defaultShops];
+let data = [{category:"Staples"},{item:"Rice 1kg",prices:[0,0]}];
+let ads = [];
+let commodities = {...defaultCommodities};
+let saveTimeout;
+let isLocked = true;
+
+let undoStack = [], redoStack = [], MAX_HISTORY = 50;
+function snapshot() {
+    undoStack.push(JSON.stringify({shops,items:data,ads,commodities}));
+    if (undoStack.length > MAX_HISTORY) undoStack.shift();
+    redoStack = [];
+    updateUndoRedo();
+}
+function undo() {
+    if (!undoStack.length) return;
+    redoStack.push(JSON.stringify({shops,items:data,ads,commodities}));
+    const s = JSON.parse(undoStack.pop());
+    shops=s.shops; data=s.items; ads=s.ads||[]; commodities=s.commodities||{...defaultCommodities};
+    sync(); buildAll(); saveNow(); updateUndoRedo();
+}
+function redo() {
+    if (!redoStack.length) return;
+    undoStack.push(JSON.stringify({shops,items:data,ads,commodities}));
+    const s = JSON.parse(redoStack.pop());
+    shops=s.shops; data=s.items; ads=s.ads||[]; commodities=s.commodities||{...defaultCommodities};
+    sync(); buildAll(); saveNow(); updateUndoRedo();
+}
+function updateUndoRedo() {
+    document.getElementById('undoBtn').disabled = !undoStack.length;
+    document.getElementById('redoBtn').disabled = !redoStack.length;
+}
+
+function toggleLock() { isLocked = !isLocked; refreshLockUI(); }
+
+function refreshLockUI() {
+    const btn = document.getElementById('lockBtn');
+    btn.textContent = isLocked ? '🔒 Locked' : '🔓 Unlocked';
+    btn.className = isLocked ? 'btn-locked' : 'btn-unlocked';
+    document.getElementById('addItemBtn').disabled = isLocked;
+    document.getElementById('addCatBtn').disabled = isLocked;
+    document.getElementById('saveBtn').disabled = isLocked;
+    document.getElementById('addAdBtn').disabled = isLocked;
+    buildHeader(); build(); buildAds(); buildCommodities();
+}
+
+/* ================================================================
+   ADMIN STATUS
+   ================================================================ */
+function updateAdminStatus(ok) {
+    var el = document.getElementById('adminStatus');
+    if (ok) {
+        el.innerHTML = '<span class="dot on"></span>Logged in';
+        el.style.display = '';
+    } else {
+        el.innerHTML = '<span class="dot" style="background:#e53935"></span>Not authenticated';
+        el.style.display = '';
+    }
+}
+
+/* ================================================================
+   INIT
+   ================================================================ */
+async function init() {
+    // Check Auth first
+    if (sessionStorage.getItem('shopmate_admin_logged_in') !== 'true') {
+        forceLogout();
+        return;
+    }
+
+    const res = await fetch('/api/data',{credentials:'include'});
+    
+    // Handle 401 or Network Error (if running standalone without backend)
+    if (!res.ok || res.status===401) {
+        // If backend is missing, we load default data for the demo
+        if (res.status === 0 || res.type === 'opaque' || res.status === 404) {
+            console.log("Backend not found, running in standalone mode.");
+            // Load defaults
+            shops = [...defaultShops];
+            data = [{category:"Staples"},{item:"Rice 1kg",prices:Array(shops.length).fill(0)}];
+            ads = [];
+            commodities = {...defaultCommodities};
+            normalizeShops(); sync(); buildAll(); refreshLockUI(); updateUndoRedo();
+            updateAdminStatus(true);
+            showLastUpdated(new Date().toISOString());
+            loadWeather();
+            loadExchange();
+            return;
+        }
+        
+        // Real unauthorized access
+        updateAdminStatus(false);
+        forceLogout();
+        return;
+    }
+    
+    const json = await res.json();
+    shops = json.shops || [...defaultShops];
+    data = json.items || [];
+    ads = json.ads || [];
+    commodities = json.commodities || {...defaultCommodities};
+    if (!data.length) data=[{category:"Staples"},{item:"Rice 1kg",prices:Array(shops.length).fill(0)}];
+    normalizeShops(); sync(); buildAll(); refreshLockUI(); updateUndoRedo();
+    updateAdminStatus(true);
+    showLastUpdated(json.lastUpdated);
+    loadWeather();
+    loadExchange();
+}
+
+function buildAll() { buildHeader(); build(); buildAds(); buildCommodities(); }
+
+function showLastUpdated(ts) {
+    let el = document.getElementById('lastUpdated');
+    if (!ts) { el.textContent = 'Last updated: unknown'; return; }
+    let d = new Date(ts);
+    el.textContent = 'Last updated: ' + d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) + ' at ' + d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+}
+
+async function loadWeather() {
+    let box = document.getElementById('weatherBubble');
+    try {
+        const res = await fetch('https://wttr.in/Lae,Papua+New+Guinea?format=j1');
+        const json = await res.json();
+        let cur = json.current_condition[0];
+        let temp=cur.temp_C, desc=cur.weatherDesc[0].value, humidity=cur.humidity, wind=cur.windspeedKmph;
+        let icon='🌤', bg='rgba(33,150,243,0.12)';
+        if(desc.includes('Rain')||desc.includes('Drizzle')){icon='🌧';bg='rgba(63,81,181,0.15)';}
+        else if(desc.includes('Cloud')||desc.includes('Overcast')){icon='☁️';bg='rgba(96,125,139,0.12)';}
+        else if(desc.includes('Sunny')||desc.includes('Clear')){icon='☀️';bg='rgba(255,193,7,0.12)';}
+        else if(desc.includes('Thunder')){icon='⛈';bg='rgba(69,39,160,0.15)';}
+        else if(desc.includes('Fog')||desc.includes('Mist')){icon='🌫';bg='rgba(158,158,158,0.12)';}
+        box.style.background = bg;
+        box.innerHTML = `<div class="ib-title">🌤 Lae Weather</div><p class="w-icon">${icon}</p><p class="w-temp">${temp}°C</p><p class="w-desc">${desc}</p><p class="w-detail">Humidity ${humidity}% · Wind ${wind}km/h</p>`;
+    } catch(e) {
+        box.innerHTML = `<div class="ib-title">🌤 Lae Weather</div><p class="w-icon">🌤</p><p class="w-temp">--</p><p class="w-desc">Unavailable</p><p class="w-detail"></p>`;
+    }
+}
+
+async function loadExchange() {
+    let box = document.getElementById('exchangeList');
+    const pairs=[{c:'AUD',l:'AUD'},{c:'USD',l:'USD'},{c:'CNY',l:'CNY'},{c:'FJD',l:'FJD'},{c:'IDR',l:'IDR'},{c:'SBD',l:'SBD'},{c:'NZD',l:'NZD'},{c:'PHP',l:'PHP'}];
+    try {
+        const res = await fetch('https://api.exchangerate-api.com/v4/latest/PGK');
+        const json = await res.json();
+        let rates = json.rates;
+        let html = '';
+        pairs.forEach(p => {
+            let val = rates[p.c];
+            let display = val ? (val<0.01?val.toFixed(4):val<1?val.toFixed(3):val<100?val.toFixed(2):val.toFixed(0)) : 'N/A';
+            html += `<div class="er"><span class="er-cur">${p.l}</span><span class="er-val">${display}</span></div>`;
+        });
+        box.innerHTML = html;
+        if(rates.XAU) commodities["Gold (oz)"] = (1/rates.XAU).toFixed(2);
+        if(rates.XAG) commodities["Silver (oz)"] = (1/rates.XAG).toFixed(2);
+        if(rates.XCU) commodities["Copper (lb)"] = (1/rates.XCU).toFixed(2);
+        buildCommodities();
+        doSave();
+    } catch(e) { box.innerHTML = '<span style="color:#ccc">Unavailable</span>'; }
+}
+
+function save() { sync(); clearTimeout(saveTimeout); saveTimeout=setTimeout(doSave,400); }
+function saveNow() { clearTimeout(saveTimeout); doSave(); }
+function doSave() {
+    sync();
+    document.getElementById('status').textContent='Saving...';
+    let payload = {shops,items:data,ads,commodities,lastUpdated:new Date().toISOString()};
+    fetch('/api/data',{
+        method:'POST',credentials:'include',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(payload)
+    }).then(res=>{
+        if (res.status===401){
+            updateAdminStatus(false);
+            forceLogout();
+            return;
+        }
+        if (!res.ok){document.getElementById('status').textContent='✗ Error '+res.status;return;}
+        document.getElementById('status').textContent='✓ Saved';
+        showLastUpdated(payload.lastUpdated);
+        setTimeout(()=>document.getElementById('status').textContent='',2000);
+    }).catch(err=>{document.getElementById('status').textContent='✗ Offline (Changes not saved to server)';});
+}
+
+function normalizeShops() { shops=shops.map(s=>typeof s==="string"?{name:s,logo:""}:{name:s.name||"Shop",logo:s.logo||""}); }
+function sync() {
+    data.forEach(r=>{if(!r.prices)return;while(r.prices.length<shops.length)r.prices.push(0);while(r.prices.length>shops.length)r.prices.pop();});
+    document.documentElement.style.setProperty('--shop-count',shops.length);
+}
+
+function buildHeader() {
+    let h=`<div class="controls"><b>#</b></div><div class="item-name"><b>Item</b></div>`;
+    shops.forEach((s,i)=>{
+        let logo=s.logo?`<img src="${s.logo}" class="logo-preview">`:`<div style="font-size:10px;color:#777;">no logo</div>`;
+        h+=`<div class="shop-head">${logo}
+            <input type="text" value="${s.name}" ${isLocked?'readonly':''} oninput="shops[${i}].name=this.value;save()">
+            <input type="file" ${isLocked?'disabled':''} onchange="uploadLogo(event,${i})">
+            <div class="shop-controls">
+                <button onclick="addShopAt(${i})" ${isLocked?'disabled':''}>+</button>
+                <button onclick="removeShop(${i})" ${isLocked?'disabled':''}>−</button>
+            </div></div>`;
+    });
+    document.getElementById("headerRow").innerHTML=h;
+}
+
+function uploadLogo(e,i) {
+    if(isLocked)return; const f=e.target.files[0]; if(!f)return;
+    const r=new FileReader();
+    r.onload=ev=>{snapshot();shops[i].logo=ev.target.result;save();buildHeader();};
+    r.readAsDataURL(f);
+}
+
+function build() {
+    let area=document.getElementById("dataArea"); area.innerHTML="";
+    data.forEach((r,i)=>{
+        let row=document.createElement("div"); row.className="row";
+        let ctrl=document.createElement("div"); ctrl.className="controls";
+        ctrl.innerHTML=`<button onclick="addAt(${i})" ${isLocked?'disabled':''}>+</button><button onclick="removeRow(${i})" ${isLocked?'disabled':''}>−</button>`;
+        row.appendChild(ctrl);
+        if(r.category){
+            let c=document.createElement("div"); c.className="category";
+            c.innerHTML=`<input value="${r.category}" ${isLocked?'readonly':''} oninput="data[${i}].category=this.value;save()">`;
+            row.appendChild(c); area.appendChild(row); return;
+        }
+        let name=document.createElement("div"); name.className="item-name";
+        name.innerHTML=`<input value="${r.item}" ${isLocked?'readonly':''} oninput="data[${i}].item=this.value;save()">`;
+        row.appendChild(name);
+        r.prices.forEach((p,j)=>{
+            let d=document.createElement("div"); d.className="price";
+            d.innerHTML=`<input type="number" value="${p}" ${isLocked?'readonly':''} oninput="data[${i}].prices[${j}]=parseFloat(this.value)||0;save()">`;
+            row.appendChild(d);
+        });
+        area.appendChild(row);
+    });
+}
+
+function addItem(){snapshot();data.push({item:"New Item",prices:Array(shops.length).fill(0)});save();build();}
+function addCategory(){snapshot();data.push({category:"New Category"});save();build();}
+function addAt(i){if(isLocked)return;snapshot();data.splice(i+1,0,{item:"New Item",prices:Array(shops.length).fill(0)});save();build();}
+function removeRow(i){if(isLocked)return;if(confirm("Delete?")){snapshot();data.splice(i,1);save();build();}}
+function addShopAt(i){if(isLocked)return;snapshot();shops.splice(i+1,0,{name:"New Shop",logo:""});data.forEach(r=>{if(r.prices)r.prices.splice(i+1,0,0);});save();sync();buildHeader();build();}
+function removeShop(i){if(isLocked)return;if(confirm("Delete this shop?")){snapshot();shops.splice(i,1);data.forEach(r=>{if(r.prices)r.prices.splice(i,1);});save();sync();buildHeader();build();}}
+
+function buildAds() {
+    let box=document.getElementById("adsList"); box.innerHTML="";
+    if(ads.length===0){
+        box.innerHTML=`<div class="ad-empty">No promos yet</div>`;
+    }
+    ads.forEach((ad,i)=>{
+        let imgHTML=ad.image?`<img src="${ad.image}" class="ad-img">`:'';
+        let div=document.createElement("div"); div.className="ad-slot";
+        div.innerHTML=`
+            <button class="ad-remove" onclick="removeAd(${i})" ${isLocked?'disabled':''}>✕</button>
+            <select ${isLocked?'disabled':''} onchange="ads[${i}].type=this.value;save()">
+                <option value="promo" ${ad.type==='promo'?'selected':''}>🔥 Promo</option>
+                <option value="announcement" ${ad.type==='announcement'?'selected':''}>📢 Announcement</option>
+            </select>
+            ${imgHTML}
+            <label class="ad-upload-btn" ${isLocked?'style="opacity:0.4;pointer-events:none"':''}>
+                📷 ${ad.image?'Change Image':'Upload Image'}
+                <input type="file" accept="image/*" style="display:none" onchange="uploadAdImage(event,${i})">
+            </label>
+            <textarea rows="2" ${isLocked?'readonly':''} oninput="ads[${i}].text=this.value;save()" placeholder="Promo text...">${ad.text||''}</textarea>
+        `;
+        box.appendChild(div);
+    });
+    document.getElementById('addAdBtn').disabled = isLocked;
+}
+
+function uploadAdImage(e,i){
+    if(isLocked)return;const f=e.target.files[0];if(!f)return;
+    const r=new FileReader();
+    r.onload=ev=>{snapshot();ads[i].image=ev.target.result;save();buildAds();};
+    r.readAsDataURL(f);
+}
+function addAd(){if(isLocked)return;snapshot();ads.push({text:"",type:"promo",image:""});save();buildAds();}
+function removeAd(i){if(isLocked)return;snapshot();ads.splice(i,1);save();buildAds();}
+
+function buildCommodities() {
+    let fuelBox=document.getElementById('fuelList');
+    fuelBox.innerHTML="";
+    for(let key in fuelLabels){
+        let val=commodities[key]||"";
+        let display=val?`K${val}`:'N/A';
+        fuelBox.innerHTML+=`<div class="fr">
+            <span class="fr-label">${fuelLabels[key]}</span>
+            <span class="fr-val">${display}</span>
+        </div>`;
+    }
+    let commBox=document.getElementById('commList');
+    commBox.innerHTML="";
+    let allItems=["Gold (oz)","Silver (oz)","Copper (lb)","Balsa Wood","Kwila","Eagle Wood","Rose Wood","Pine","Tuna (kg)"];
+    allItems.forEach(name => {
+        let val=commodities[name]||"";
+        let display=val?`K${val}`:'N/A';
+        commBox.innerHTML+=`<div class="cr">
+            <span class="cr-label">${name.replace(' (oz)','').replace(' (lb)','').replace(' (kg)','')}</span>
+            <span class="cr-val">${display}</span>
+        </div>`;
+    });
+}
+
+// Start App Logic
+checkAuth();
+</script>
+</body>
+</html>

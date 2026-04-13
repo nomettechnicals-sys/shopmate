@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>shopMate Admin</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg,#fff8e1,#ffe0b2);
+    padding:15px;
+    font-size:13px;
+}
+
+h2 { text-align:center; margin-bottom:10px; }
+
+/* TOP BAR */
+.top-bar{
+    display:flex;
+    gap:8px;
+    justify-content:center;
+    margin-bottom:15px;
+}
+
+button{
+    padding:6px 10px;
+    border:none;
+    background:#ff9800;
+    color:#fff;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:12px;
+}
+
+/* SCROLL */
+.container{
+    overflow-x:auto;
+}
+
+/* GRID */
+:root {
+    --shop-count: 2;
+}
+
+.header-row,
+.row {
+    display: grid;
+   grid-template-columns: 50px 180px repeat(var(--shop-count), 100px);
+    gap:6px;
+    align-items: center;
+    margin-bottom:6px;
+}
+
+/* HEADER */
+.shop-head {
+    background:#ffe0b2;
+    border-radius:8px;
+    padding:6px;
+    text-align:center;
+    font-size:11px;
+}
+
+/* LOGO */
+.logo-preview{
+    width:40px;
+    height:25px;
+    object-fit:contain;
+    display:block;
+    margin:3px auto;
+}
+
+/* SHOP NAME */
+.shop-head input[type="text"]{
+    font-size:11px;
+    font-weight:bold;
+}
+
+/* SHOP CONTROLS */
+.shop-controls{
+    display:flex;
+    justify-content:center;
+    gap:3px;
+    margin-top:3px;
+}
+
+.shop-controls button{
+    padding:3px 6px;
+    font-size:11px;
+}
+
+/* LEFT CONTROLS */
+.controls{
+    display:flex;
+    flex-direction:column;
+    gap:3px;
+}
+
+.controls button{
+    padding:3px 5px;
+    font-size:11px;
+}
+
+/* CATEGORY */
+.category{
+    background:#ffb74d;
+    padding:6px;
+    border-radius:8px;
+    font-weight:bold;
+    grid-column: 1 / -1;
+    font-size:12px;
+}
+
+/* ITEM */
+.item-name{
+    background:#fff;
+    padding:6px;
+    border-radius:8px;
+}
+
+/* PRICE */
+.price{
+    background:#fff;
+    padding:6px;
+    border-radius:8px;
+    text-align:center;
+}
+
+/* INPUTS */
+input{
+    width:100%;
+    border:none;
+    background:transparent;
+    font-size:12px;
+    text-align:left;
+    white-space:normal;
+}
+.item-name,
+.category,
+.shop-head {
+    white-space: normal;
+    word-wrap: break-word;
+}
+.item-name input,
+.category input {
+    text-align:left;
+    word-wrap: break-word;
+}
+</style>
+</head>
+
+<body>
+
+<h2>Admin Panel</h2>
+
+<div class="top-bar">
+    <button onclick="addItem()">➕ Item</button>
+    <button onclick="addCategory()">📂 Category</button>
+    <button onclick="clearAll()">🗑 Clear</button>
+    <button onclick="goHome()">🏠 Back</button>
+</div>
+
+<div class="container">
+    <div class="header-row" id="headerRow"></div>
+    <div id="dataArea"></div>
+</div>
+
+<script>
+
+// ===== DEFAULT =====
+const defaultShops = [
+    {name:"Big Vee",logo:""},
+    {name:"FoodMart",logo:""}
+];
+
+// LOAD
+let shopsRaw = JSON.parse(localStorage.getItem("shopShops")) || defaultShops;
+let data = JSON.parse(localStorage.getItem("shopData")) || [
+    {category:"Staples"},
+    {item:"Rice 1kg",prices:Array(shopsRaw.length).fill(0)}
+];
+
+// NORMALIZE
+let shops = shopsRaw.map(s=>{
+    if(typeof s==="string") return {name:s,logo:""};
+    return {name:s.name||"Shop",logo:s.logo||""};
+});
+
+// GRID SIZE
+document.documentElement.style.setProperty('--shop-count', shops.length);
+
+// SYNC
+function sync(){
+    data.forEach(r=>{
+        if(r.prices){
+            while(r.prices.length < shops.length) r.prices.push(0);
+            while(r.prices.length > shops.length) r.prices.pop();
+        }
+    });
+}
+
+// SAVE
+function save(){
+    sync();
+    localStorage.setItem("shopData",JSON.stringify(data));
+    localStorage.setItem("shopShops",JSON.stringify(shops));
+}
+
+// ===== HEADER (UPDATED DESIGN) =====
+function buildHeader(){
+    let h = `
+        <div class="controls"><b>#</b></div>
+        <div class="item-name"><b>Item</b></div>
+    `;
+
+    shops.forEach((s,i)=>{
+        let logo = s.logo 
+            ? `<img src="${s.logo}" class="logo-preview">` 
+            : `<div style="font-size:10px;color:#777;">insert logo</div>`;
+
+        h += `
+        <div class="shop-head">
+            ${logo}
+            <input type="text" value="${s.name}" 
+                oninput="shops[${i}].name=this.value;save()">
+            <input type="file" onchange="uploadLogo(event,${i})">
+            <div class="shop-controls">
+                <button onclick="addShopAt(${i})">+</button>
+                <button onclick="removeShop(${i})">−</button>
+            </div>
+        </div>`;
+    });
+
+    document.getElementById("headerRow").innerHTML = h;
+}
+
+// LOGO UPLOAD
+function uploadLogo(e,i){
+    const f=e.target.files[0];
+    if(!f) return;
+    const r=new FileReader();
+    r.onload=ev=>{
+        shops[i].logo=ev.target.result;
+        save();
+        buildHeader();
+    };
+    r.readAsDataURL(f);
+}
+
+// ===== BUILD DATA =====
+function build(){
+    let area=document.getElementById("dataArea");
+    area.innerHTML="";
+
+    data.forEach((r,i)=>{
+        let row=document.createElement("div");
+        row.className="row";
+
+        // CONTROLS
+        let ctrl=document.createElement("div");
+        ctrl.className="controls";
+        ctrl.innerHTML=`
+            <button onclick="addAt(${i})">+</button>
+            <button onclick="removeRow(${i})">−</button>
+        `;
+        row.appendChild(ctrl);
+
+        // CATEGORY
+        if(r.category){
+            let c=document.createElement("div");
+            c.className="category";
+            c.innerHTML=`<input value="${r.category}" 
+                oninput="data[${i}].category=this.value;save()">`;
+            row.appendChild(c);
+            area.appendChild(row);
+            return;
+        }
+
+        // ITEM
+        let name=document.createElement("div");
+        name.className="item-name";
+        name.innerHTML=`<input value="${r.item}" 
+            oninput="data[${i}].item=this.value;save()">`;
+        row.appendChild(name);
+
+        // PRICES
+        r.prices.forEach((p,j)=>{
+            let d=document.createElement("div");
+            d.className="price";
+            d.innerHTML=`<input type="number" value="${p}" 
+                oninput="data[${i}].prices[${j}]=parseFloat(this.value)||0;save()">`;
+            row.appendChild(d);
+        });
+
+        area.appendChild(row);
+    });
+}
+
+// ===== ACTIONS =====
+function addItem(){ data.push({item:"New Item",prices:Array(shops.length).fill(0)}); save(); build(); }
+function addCategory(){ data.push({category:"New Category"}); save(); build(); }
+function addAt(i){ data.splice(i+1,0,{item:"New Item",prices:Array(shops.length).fill(0)}); save(); build(); }
+function removeRow(i){ if(confirm("Delete?")){ data.splice(i,1); save(); build(); } }
+function clearAll(){ if(confirm("Clear all?")){ localStorage.clear(); location.reload(); } }
+function goHome(){ save(); location.href="index.html"; }
+
+// SHOP ACTIONS
+function addShopAt(i){
+    shops.splice(i+1,0,{name:"New Shop",logo:""});
+    data.forEach(r=>{ if(r.prices) r.prices.splice(i+1,0,0); });
+    save();
+    document.documentElement.style.setProperty('--shop-count', shops.length);
+    buildHeader(); build();
+}
+
+function removeShop(i){
+    if(confirm("Delete this shop?")){
+        shops.splice(i,1);
+        data.forEach(r=>{ if(r.prices) r.prices.splice(i,1); });
+        save();
+        document.documentElement.style.setProperty('--shop-count', shops.length);
+        buildHeader(); build();
+    }
+}
+
+// INIT
+sync();
+buildHeader();
+build();
+
+</script>
+
+</body>

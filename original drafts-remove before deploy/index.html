@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>shopMate - Price Comparison</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #fff8e1, #ffe0b2);
+    margin:0;
+    padding:20px;
+}
+
+/* ===== HEADER ===== */
+.header {
+    width: 100%;
+    padding: 40px 20px;
+    border-radius: 0 0 20px 20px;
+    text-align: center;
+    background:
+        linear-gradient(rgba(255,248,225,0.1), rgba(255,248,225,0.1)),
+        url('static/aile.png');
+    background-size: cover;
+    background-position: center;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+}
+
+.header-logo {
+    width: 150px;
+    max-width: 25%;
+    height: auto;
+    display: block;
+    margin: 0 auto 15px auto;
+    filter: drop-shadow(0 7px 10px rgba(252,252,251,0.6));
+}
+
+.header h2 {
+    margin: 0;
+    font-size: 1.8rem;
+    color: #333;
+}
+
+.logo {
+    margin: 5px auto;
+    filter: drop-shadow(0 2px 5px rgba(0,0,0,0.3));
+}
+
+.shop-logo {
+    width: 60px;
+    height: 40px;
+    object-fit: contain;
+}
+
+/* ===== TABLE ===== */
+.table-container {
+    width: 100%;
+    overflow-x: auto;
+    margin-top:20px;
+}
+
+table {
+    border-collapse: separate;
+    border-spacing: 0 12px;
+    min-width: 900px;
+    white-space: nowrap;
+}
+
+th, td {
+    background:#fff;
+    border-radius:12px;
+    padding:12px;
+    text-align:center;
+    min-width: 80px;
+}
+
+.category {
+    background:#ffb74d;
+    font-weight:bold;
+    text-align:left;
+}
+
+.cheapest {
+    background:#fff3e0 !important;
+    box-shadow:0 0 0 2px #ff9800 inset;
+    cursor:pointer;
+}
+
+/* ===== CART BUTTON ===== */
+#cartButton {
+    position:fixed;
+    bottom:20px;
+    right:20px;
+    background:#ff9800;
+    color:white;
+    padding:15px;
+    border-radius:25px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+/* ===== OVERLAY ===== */
+#overlay {
+    position:fixed;
+    top:0; left:0;
+    width:100%; height:100%;
+    background:rgba(0,0,0,0.4);
+    display:none;
+}
+
+/* ===== CART PANEL ===== */
+#cartPanel {
+    position:fixed;
+    right:-400px;
+    top:0;
+    width:350px;
+    height:100%;
+    background:#fffaf0;
+    padding:15px;
+    transition:0.3s;
+    overflow-y:auto;
+    font-family:monospace;
+}
+#cartPanel.open { right:0; }
+
+.receipt-title {
+    text-align:center;
+    border-bottom:2px dashed #ff9800;
+    margin-bottom:10px;
+}
+
+.receipt-logo {
+    width:120px;
+    display:block;
+    margin:auto;
+}
+
+.shop-group {
+    margin-top:15px;
+    border-top:1px dashed #ccc;
+    padding-top:10px;
+}
+
+.item-row {
+    display:flex;
+    justify-content:space-between;
+}
+
+.remove-btn {
+    color:red;
+    cursor:pointer;
+}
+
+.total-box {
+    margin-top:15px;
+    border-top:2px solid #ff9800;
+    padding-top:10px;
+}
+
+button {
+    padding:10px;
+    border-radius:10px;
+    cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div style="text-align:center; margin-bottom:10px;">
+    <img id="shopMateLogo" style="max-width:120px; display:none;">
+</div>
+
+<div class="header">
+    <img src="static/shopMate2.png" class="header-logo">
+    <h2>Lae City's Grocery Shopping Planner</h2>
+    <br>
+    <button onclick="openAdmin()">⚙ Admin</button>
+</div>
+
+<div class="table-container">
+<table>
+<thead>
+<tr id="shopHeader"></tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+
+<div id="cartButton" onclick="openCart()">
+🛒 (<span id="cartCount">0</span>) K<span id="cartTotal">0.00</span>
+</div>
+
+<div id="overlay" onclick="closeCart()"></div>
+
+<div id="cartPanel">
+<div class="receipt-title">
+<img id="receiptLogo" class="receipt-logo" style="display:none;">
+<h3>SHOPPING LIST</h3>
+</div>
+<div id="cartItems"></div>
+<div class="total-box">
+Subtotal: K<span id="subTotal">0.00</span><br>
+GST 10%: K<span id="gst">0.00</span><br>
+<b>Total: K<span id="grandTotal">0.00</span></b>
+</div>
+<br>
+<button onclick="printList()">🖨 Print</button>
+<button onclick="saveList()">💾 Save</button>
+<button onclick="loadLastList()">📂 Last Saved List</button>
+</div>
+
+<script>
+
+const logo = localStorage.getItem("shopMateLogo");
+
+if(logo){
+    const img = document.getElementById("shopMateLogo");
+    img.src = logo;
+    img.style.display = "block";
+}
+
+// ===== GLOBALS =====
+let data = [];
+let shopsRaw = [];
+let shops = [];
+
+const defaultShops = [
+    {name:"Big Vee", logo:""},
+    {name:"FoodMart", logo:""}
+];
+
+// ===== LOAD DATA =====
+function refreshData(){
+    data = JSON.parse(localStorage.getItem("shopData")) || [];
+    shopsRaw = JSON.parse(localStorage.getItem("shopShops")) || defaultShops;
+
+    shops = shopsRaw.map(s => {
+        if(typeof s === "string") return {name:s, logo:""};
+        return {name: s.name || "Unnamed Shop", logo: s.logo || ""};
+    });
+
+    // sync prices length
+    data.forEach(r=>{
+        if(r.prices){
+            while(r.prices.length < shops.length) r.prices.push(0);
+            while(r.prices.length > shops.length) r.prices.pop();
+        }
+    });
+
+    buildHeader();
+    loadTable();
+}
+
+// ===== HEADER =====
+function buildHeader(){
+    let html="<th>Item</th>";
+    shops.forEach(s=>{
+        let logoHTML = (s.logo && s.logo.startsWith("data:image")) ? `<img src="${s.logo}" class="shop-logo">` : "";
+        html += `<th>${logoHTML}<br>${s.name}</th>`;
+    });
+    document.getElementById("shopHeader").innerHTML = html;
+}
+
+// ===== TABLE =====
+function loadTable(){
+    let tbody=document.getElementById("tableBody");
+    tbody.innerHTML="";
+    data.forEach(row=>{
+        if(row.category){
+            tbody.innerHTML += `<tr><td colspan="${shops.length+1}" class="category">${row.category}</td></tr>`;
+            return;
+        }
+        let min=Math.min(...row.prices);
+        let html=`<tr><td>${row.item}</td>`;
+        row.prices.forEach((p,i)=>{
+            html += `<td onclick="addToCart('${row.item}',${p},${i})" class="${p===min?'cheapest':''}">K${p.toFixed(2)}</td>`;
+        });
+        html+="</tr>";
+        tbody.innerHTML += html;
+    });
+}
+
+// ===== CART =====
+let cart=[];
+
+function addToCart(item,price,i){
+    cart.push({item,price,shop:shops[i].name});
+    updateCart();
+}
+
+function updateCart(){
+    let grouped={}, total=0;
+    cart.forEach((c,idx)=>{
+        if(!grouped[c.shop]) grouped[c.shop]=[];
+        grouped[c.shop].push({...c,index:idx});
+        total+=c.price;
+    });
+
+    let box=document.getElementById("cartItems");
+    box.innerHTML="";
+
+    for(let shop in grouped){
+        let sub=0;
+        box.innerHTML+=`<div class="shop-group"><b>${shop}</b>`;
+        grouped[shop].forEach(c=>{
+            sub+=c.price;
+            box.innerHTML+=`
+            <div class="item-row">
+                <span>${c.item}</span>
+                <span>K${c.price.toFixed(2)} <span class="remove-btn" onclick="removeItem(${c.index})">🗑</span></span>
+            </div>`;
+        });
+        box.innerHTML+=`<div><i>Subtotal: K${sub.toFixed(2)}</i></div></div>`;
+    }
+
+    let gst=total*0.10;
+    let grand=total+gst;
+
+    document.getElementById("subTotal").innerText=total.toFixed(2);
+    document.getElementById("gst").innerText=gst.toFixed(2);
+    document.getElementById("grandTotal").innerText=grand.toFixed(2);
+    document.getElementById("cartTotal").innerText=grand.toFixed(2);
+    document.getElementById("cartCount").innerText=cart.length;
+}
+
+function removeItem(i){
+    cart.splice(i,1);
+    updateCart();
+}
+
+// ===== UI =====
+function openCart(){
+    document.getElementById("cartPanel").classList.add("open");
+    document.getElementById("overlay").style.display="block";
+}
+
+function closeCart(){
+    document.getElementById("cartPanel").classList.remove("open");
+    document.getElementById("overlay").style.display="none";
+}
+
+function printList(){ window.print(); }
+
+function saveList(){
+    localStorage.setItem("shoppingList",JSON.stringify(cart));
+    alert("Saved");
+}
+
+function loadLastList(){
+    let saved = localStorage.getItem("shoppingList");
+    if(!saved){
+        alert("No saved list found.");
+        return;
+    }
+    cart = JSON.parse(saved);
+    updateCart();
+    alert("Last saved list loaded!");
+}
+
+function openAdmin(){
+    window.location.href="admin.html";
+}
+
+// ===== AUTO REFRESH WHEN ADMIN UPDATES =====
+window.addEventListener('storage', function(e){
+    if(e.key === 'shopData' || e.key === 'shopShops'){
+        refreshData();
+    }
+});
+
+// ===== INITIAL LOAD =====
+refreshData();
+
+// ===== DYNAMIC SHOPMATE LOGO & HEADER BACKGROUND =====
+window.addEventListener("DOMContentLoaded", () => {
+    const logo = localStorage.getItem("shopMateLogo");
+    const bg = localStorage.getItem("headerBg");
+
+    if(logo) document.querySelector(".header-logo").src = logo;
+
+    if(logo){
+        const img = document.getElementById("receiptLogo");
+        if(img){
+            img.src = logo;
+            img.style.display = "block";
+        }
+    }
+
+    if(bg) document.querySelector(".header").style.backgroundImage =
+        `linear-gradient(rgba(255,248,225,0.1), rgba(255,248,225,0.1)), url('${bg}')`;
+});
+</script>
+
+</body>
+</html>
