@@ -1,12 +1,16 @@
 const express = require('express');
-const fs = require('fs');
 const path = require('path');
 
 const app = express();
 app.use(express.json({limit:'10mb'}));
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASS || 'changeme123';
-const DATA_FILE = path.join(__dirname, 'data.json');
+
+// ================================================================
+// CLOUD STORAGE SETTINGS
+// ================================================================
+const JSONBIN_URL = process.env.JSONBIN_URL; 
+const JSONBIN_KEY = process.env.JSONBIN_KEY;
 
 const defaultData = {
     shops: [
@@ -16,14 +20,52 @@ const defaultData = {
     items: [
         { category: "Staples" },
         { item: "Rice 1kg", prices: [0, 0] }
-    ]
+    ],
+    ads: [],
+    commodities: {}
 };
 
-function readData() {
-    try { return JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); }
-    catch { return defaultData; }
+let cachedData = null;
+
+async function readData() {
+    if (cachedData) return cachedData;
+    if (!JSONBIN_URL || !JSONBIN_KEY) return defaultData;
+
+    try {
+        const res = await fetch(JSONBIN_URL, {
+            headers: { 'X-Master-Key': JSONBIN_KEY }
+        });
+        const json = await res.json();
+        cachedData = json.record; 
+        return cachedData || defaultData;
+    } catch (e) {
+        console.error("Cloud read failed:", e);
+        return defaultData;
+    }
 }
-function writeData(d) { fs.writeFileSync(DATA_FILE, JSON.stringify(d, null, 2)); }
+
+async function writeData(d) {
+    cachedData = d; 
+
+    if (!JSONBIN_URL || !JSONBIN_KEY) return;
+
+    try {
+        await fetch(JSONBIN_URL, {
+            method: 'PUT',
+            headers: { 
+                'Content-Type': 'application/json',
+                'X-Master-Key': JSONBIN_KEY
+            },
+            body: JSON.stringify(d)
+        });
+    } catch (e) {
+        console.error("Cloud save failed:", e);
+    }
+}
+
+// ================================================================
+// AUTH & ROUTES
+// ================================================================
 function getCookie(req, name) {
     const m = req.headers.cookie?.match(new RegExp('(^| )' + name + '=([^;]+)'));
     return m ? m[2] : null;
@@ -50,11 +92,14 @@ app.get('/api/auth-check', (req, res) => {
     res.json({ auth: pin === ADMIN_PASSWORD });
 });
 
-app.get('/api/data', (req, res) => res.json(readData()));
+app.get('/api/data', async (req, res) => {
+    const data = await readData();
+    res.json(data);
+});
 
-app.post('/api/data', (req, res) => {
+app.post('/api/data', async (req, res) => {
     if (!isAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
-    writeData(req.body);
+    await writeData(req.body);
     res.json({ ok: true });
 });
 
