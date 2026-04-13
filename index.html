@@ -104,9 +104,6 @@ body {
 
 table { border-collapse:separate; border-spacing:0 12px; min-width:500px; white-space:nowrap; width:100%; }
 
-/* ================================================================
-   STICKY HEADER FOR SHOPS
-   ================================================================ */
 thead { 
     position: sticky; 
     top: 0; 
@@ -119,7 +116,6 @@ th, td { background:#fff; border-radius:12px; padding:12px; text-align:center; m
 .cheapest { background:#fff3e0!important; box-shadow:0 0 0 2px #ff9800 inset; }
 
 @keyframes rippleAnim { to { transform:scale(4); opacity:0; } }
-
 .rp { position:relative; overflow:hidden; }
 
 #cartButton { position:fixed; bottom:20px; right:20px; background:#ff9800; color:white; padding:15px; border-radius:25px; cursor:pointer; font-weight:bold; border:none; font-size:14px; box-shadow:0 4px 15px rgba(255,152,0,0.4); z-index:100; display:none; }
@@ -217,16 +213,76 @@ button { padding:10px; border-radius:10px; cursor:pointer; border:none; position
 .reply-input-row button { background:#ff9800; color:#fff; padding:6px 10px; border-radius:6px; border:none; font-size:11px; cursor:pointer; white-space:nowrap; }
 .reply-cancel { background:#eee!important; color:#666!important; }
 
+/* ================================================================
+   MOBILE HORIZONTAL TICKER (Hides on PC)
+   ================================================================ */
+#mobileTicker { display: none; }
+
 @media (max-width:700px) {
-    .page-layout { flex-direction:column; }
-    .ads-sidebar { max-width:100%; min-width:auto; }
-    .ads-sidebar-card { height:350px; }
-    .scroll-container { height:310px; }
-    .info-bubble { min-width:100%; height:auto; }
+    /* Failsafe hide original spots */
+    .table-container #infoStrip { display: none; }
+    .page-layout > #adsSidebar { display: none; }
+
+    .page-layout { flex-direction: column; padding: 0; gap: 0; }
+    
+    #mobileTicker {
+        display: flex;
+        flex-direction: row;
+        gap: 15px;
+        width: max-content;
+        animation: mobileHScroll 40s linear infinite;
+        padding: 15px 0; /* Removed horizontal padding for edge-to-edge feel */
+        box-sizing: border-box;
+        background: transparent;
+    }
+    #mobileTicker .info-strip {
+        display: flex; flex-direction: row; flex-wrap: nowrap; gap: 15px; margin: 0; flex-shrink: 0;
+    }
+    #mobileTicker .info-bubble { min-width: 220px; height: 110px; flex-shrink: 0; }
+    
+    /* Individual Ad Cards */
+    #mobileTicker .mobile-ad-strip {
+        display: flex; flex-direction: row; flex-wrap: nowrap; gap: 15px; flex-shrink: 0;
+    }
+    #mobileTicker .scroll-ad {
+        min-width: 220px; max-width: 220px;
+        height: 110px; overflow: hidden;
+        margin-bottom: 0; flex-shrink: 0;
+        display: flex; flex-direction: column;
+    }
+    /* Fix images to fill proportionally without extra spacing */
+    #mobileTicker .scroll-ad img { 
+        width: 100%; 
+        height: 60px; 
+        max-height: none; /* Override default 160px */
+        object-fit: cover; 
+        margin-bottom: 0; /* Remove bottom margin to save space */
+        flex-shrink: 0;
+        border-radius: 8px;
+    }
+    #mobileTicker .scroll-ad .ad-text { 
+        margin: 0; /* Remove top margin */
+        overflow: hidden; 
+        flex: 1; 
+    }
+
+    /* Proportional table fitting - shrinks to fit screen width */
+    table { 
+        min-width: unset; /* Override 500px base */
+        border-spacing: 0 6px; /* Tighten row gaps */
+    }
+    th, td { 
+        min-width: 80px; /* Shrink from 130px to fit more shops */
+        padding: 8px 6px; /* Shrink padding to save space */
+    }
+
+    @keyframes mobileHScroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+    
     #cartPanel { width:100%; right:-100%; }
 }
+
 @media print {
-    .header,.ads-sidebar,.info-strip,#cartButton,#overlay,#cartPanel,.auth-btns,.comments-section,.like-btn,.auth-modal,.emoji-picker,.shop-interact,.comment-actions,.replies-container,.reply-input-row,.price-thumb-btn,.price-cart-btn { display:none!important; }
+    .header,.ads-sidebar,.info-strip,#cartButton,#overlay,#cartPanel,.auth-btns,.comments-section,.like-btn,.auth-modal,.emoji-picker,.shop-interact,.comment-actions,.replies-container,.reply-input-row,.price-thumb-btn,.price-cart-btn,#mobileTicker { display:none!important; }
     body { background:#fff; padding:0; display: block; }
     table { border-spacing:0; }
     th, td { border-radius:0; border:1px solid #ddd; }
@@ -271,7 +327,7 @@ button { padding:10px; border-radius:10px; cursor:pointer; border:none; position
 
 <div class="page-layout">
     <div class="table-container">
-        <div class="info-strip">
+        <div class="info-strip" id="infoStrip">
             <div class="info-bubble ib-weather" id="weatherBox">
                 <div class="ib-title">🌤 Lae Weather</div>
                 <p class="w-icon">🌤</p>
@@ -301,7 +357,7 @@ button { padding:10px; border-radius:10px; cursor:pointer; border:none; position
         <div id="commentsContent"></div>
     </div>
     </div>
-    <div class="ads-sidebar">
+    <div class="ads-sidebar" id="adsSidebar">
         <div class="ads-sidebar-card">
             <h3>📢 Promos & News</h3>
             <div class="scroll-container">
@@ -334,10 +390,8 @@ var cart = [];
 var currentUser = null;
 var authMode = 'login';
 var openReplyId = null;
+var globalComments = [];
 
-/* ================================================================
-   SVG THUMBS UP ICONS — gray (inactive) and orange (active)
-   ================================================================ */
 var THUMB_GRAY = "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22%23bbb%22%3E%3Cpath d=%22M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z%22/%3E%3C/svg%3E";
 var THUMB_ON = "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22%23ff9800%22%3E%3Cpath d=%22M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z%22/%3E%3C/svg%3E";
 
@@ -347,9 +401,6 @@ function thumbIcon(rx) {
     return '<span style="font-size:13px;line-height:1">' + rx + '</span>';
 }
 
-/* ================================================================
-   EMOJI PICKER
-   ================================================================ */
 var EMOJI_SET = ['👍','❤️','😂','😮','😢','😡','🔥','👏'];
 var lpTimer = null;
 var lpFired = false;
@@ -360,11 +411,7 @@ var emojiPickerCallback = null;
     EMOJI_SET.forEach(function(em) {
         var s = document.createElement('span');
         s.textContent = em;
-        s.addEventListener('click', function(e) {
-            e.stopPropagation();
-            if (emojiPickerCallback) emojiPickerCallback(em);
-            hideEmojiPicker();
-        });
+        s.addEventListener('click', function(e) { e.stopPropagation(); if (emojiPickerCallback) emojiPickerCallback(em); hideEmojiPicker(); });
         pk.appendChild(s);
     });
     pk.addEventListener('click', function(e) { e.stopPropagation(); });
@@ -374,364 +421,128 @@ var emojiPickerCallback = null;
 function showEmojiPicker(x, y, cb) {
     var pk = document.getElementById('emojiPicker');
     emojiPickerCallback = cb;
-    pk.style.left = x + 'px';
-    pk.style.top = y + 'px';
-    pk.classList.add('open');
-    requestAnimationFrame(function() {
-        var r = pk.getBoundingClientRect();
-        if (r.right > window.innerWidth - 6) pk.style.left = (window.innerWidth - r.width - 8) + 'px';
-        if (r.bottom > window.innerHeight - 6) pk.style.top = (y - r.height - 8) + 'px';
-    });
+    pk.style.left = x + 'px'; pk.style.top = y + 'px'; pk.classList.add('open');
+    requestAnimationFrame(function() { var r = pk.getBoundingClientRect(); if (r.right > window.innerWidth - 6) pk.style.left = (window.innerWidth - r.width - 8) + 'px'; if (r.bottom > window.innerHeight - 6) pk.style.top = (y - r.height - 8) + 'px'; });
 }
-function hideEmojiPicker() {
-    document.getElementById('emojiPicker').classList.remove('open');
-    emojiPickerCallback = null;
-}
+function hideEmojiPicker() { document.getElementById('emojiPicker').classList.remove('open'); emojiPickerCallback = null; }
 
-function startLP(el, key, type) {
-    lpFired = false;
-    cancelLP();
-    lpTimer = setTimeout(function() {
-        lpFired = true;
-        var rect = el.getBoundingClientRect();
-        showEmojiPicker(rect.left, rect.bottom + 4, function(emoji) {
-            if (type === 'price') setPriceReaction(key, emoji);
-            else if (type === 'shop') setShopReaction(key, emoji);
-            else if (type === 'cmt') setCmtReaction(key, emoji);
-        });
-    }, 600);
-}
+function startLP(el, key, type) { lpFired = false; cancelLP(); lpTimer = setTimeout(function() { lpFired = true; var rect = el.getBoundingClientRect(); showEmojiPicker(rect.left, rect.bottom + 4, function(emoji) { if (type === 'price') setPriceReaction(key, emoji); else if (type === 'shop') setShopReaction(key, emoji); else if (type === 'cmt') setCmtReaction(key, emoji); }); }, 600); }
 function cancelLP() { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } }
 
-/* ================================================================
-   RIPPLE — used on ALL interactive buttons
-   ================================================================ */
-function createRipple(el, event) {
-    var rect = el.getBoundingClientRect();
-    var size = Math.max(rect.width, rect.height) * 2;
-    var cx = event.clientX !== undefined ? event.clientX : (event.touches && event.touches[0] ? event.touches[0].clientX : rect.left + rect.width / 2);
-    var cy = event.clientY !== undefined ? event.clientY : (event.touches && event.touches[0] ? event.touches[0].clientY : rect.top + rect.height / 2);
-    var x = cx - rect.left - size / 2;
-    var y = cy - rect.top - size / 2;
-    var ripple = document.createElement('span');
-    ripple.style.cssText = 'position:absolute;border-radius:50%;background:rgba(255,152,0,0.35);width:' + size + 'px;height:' + size + 'px;left:' + x + 'px;top:' + y + 'px;transform:scale(0);animation:rippleAnim 0.6s ease-out forwards;pointer-events:none;z-index:1;';
-    el.appendChild(ripple);
-    setTimeout(function() { if (ripple.parentNode) ripple.remove(); }, 650);
-}
+function createRipple(el, event) { var rect = el.getBoundingClientRect(); var size = Math.max(rect.width, rect.height) * 2; var cx = event.clientX !== undefined ? event.clientX : (event.touches && event.touches[0] ? event.touches[0].clientX : rect.left + rect.width / 2); var cy = event.clientY !== undefined ? event.clientY : (event.touches && event.touches[0] ? event.touches[0].clientY : rect.top + rect.height / 2); var x = cx - rect.left - size / 2; var y = cy - rect.top - size / 2; var ripple = document.createElement('span'); ripple.style.cssText = 'position:absolute;border-radius:50%;background:rgba(255,152,0,0.35);width:' + size + 'px;height:' + size + 'px;left:' + x + 'px;top:' + y + 'px;transform:scale(0);animation:rippleAnim 0.6s ease-out forwards;pointer-events:none;z-index:1;'; el.appendChild(ripple); setTimeout(function() { if (ripple.parentNode) ripple.remove(); }, 650); }
 
-/* ================================================================
-   ESCAPE HELPERS
-   ================================================================ */
 function escHTML(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 function escAttr(s) { return "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'"; }
 
-/* ================================================================
-   AUTH
-   ================================================================ */
 function getUsers() { try { return JSON.parse(localStorage.getItem("sm_users")) || []; } catch(e) { return []; } }
 function saveUsers(u) { localStorage.setItem("sm_users", JSON.stringify(u)); }
 function getSession() { try { return JSON.parse(localStorage.getItem("sm_session")); } catch(e) { return null; } }
 function setSession(u) { localStorage.setItem("sm_session", JSON.stringify(u)); }
 function clearSession() { localStorage.removeItem("sm_session"); }
 
-function openAuth(mode) {
-    authMode = mode;
-    document.getElementById('authModal').classList.add('open');
-    document.getElementById('authError').textContent = '';
-    document.getElementById('authUser').value = '';
-    document.getElementById('authPass').value = '';
-    document.getElementById('authPassConfirm').value = '';
-    document.getElementById('authConfirmRow').style.display = mode === 'signup' ? 'block' : 'none';
-    document.getElementById('authTitle').textContent = mode === 'signup' ? 'Sign Up' : 'Login';
-    document.getElementById('authSubmitBtn').textContent = mode === 'signup' ? 'Create Account' : 'Login';
-    setTimeout(function(){ document.getElementById('authUser').focus(); }, 50);
-}
+function openAuth(mode) { authMode = mode; document.getElementById('authModal').classList.add('open'); document.getElementById('authError').textContent = ''; document.getElementById('authUser').value = ''; document.getElementById('authPass').value = ''; document.getElementById('authPassConfirm').value = ''; document.getElementById('authConfirmRow').style.display = mode === 'signup' ? 'block' : 'none'; document.getElementById('authTitle').textContent = mode === 'signup' ? 'Sign Up' : 'Login'; document.getElementById('authSubmitBtn').textContent = mode === 'signup' ? 'Create Account' : 'Login'; setTimeout(function(){ document.getElementById('authUser').focus(); }, 50); }
 function closeAuth() { document.getElementById('authModal').classList.remove('open'); }
 
 function submitAuth() {
-    var username = document.getElementById('authUser').value.trim();
-    var password = document.getElementById('authPass').value;
-    var errEl = document.getElementById('authError');
-    if (!username || !password) { errEl.textContent = 'Username and password required.'; return; }
-    if (username.length < 3) { errEl.textContent = 'Username must be at least 3 characters.'; return; }
-    if (password.length < 4) { errEl.textContent = 'Password must be at least 4 characters.'; return; }
+    var username = document.getElementById('authUser').value.trim(); var password = document.getElementById('authPass').value; var errEl = document.getElementById('authError');
+    if (!username || !password) { errEl.textContent = 'Username and password required.'; return; } if (username.length < 3) { errEl.textContent = 'Username must be at least 3 characters.'; return; } if (password.length < 4) { errEl.textContent = 'Password must be at least 4 characters.'; return; }
     var users = getUsers();
-    if (authMode === 'signup') {
-        var confirm = document.getElementById('authPassConfirm').value;
-        if (password !== confirm) { errEl.textContent = 'Passwords do not match.'; return; }
-        if (users.find(function(u){ return u.username.toLowerCase() === username.toLowerCase(); })) { errEl.textContent = 'Username already taken.'; return; }
-        users.push({ username: username, password: password, created: new Date().toISOString() });
-        saveUsers(users);
-        currentUser = username;
-        setSession({ username: username, created: new Date().toISOString() });
-        recordVisit();
-        errEl.textContent = '';
-        closeAuth();
-        onAuthChange();
-    } else {
-        var found = users.find(function(u){ return u.username.toLowerCase() === username.toLowerCase() && u.password === password; });
-        if (!found) { errEl.textContent = 'Invalid username or password.'; return; }
-        currentUser = found.username;
-        setSession({ username: found.username, created: found.created });
-        recordVisit();
-        closeAuth();
-        onAuthChange();
-    }
+    if (authMode === 'signup') { var confirm = document.getElementById('authPassConfirm').value; if (password !== confirm) { errEl.textContent = 'Passwords do not match.'; return; } if (users.find(function(u){ return u.username.toLowerCase() === username.toLowerCase(); })) { errEl.textContent = 'Username already taken.'; return; } users.push({ username: username, password: password, created: new Date().toISOString() }); saveUsers(users); currentUser = username; setSession({ username: username, created: new Date().toISOString() }); recordVisit(); errEl.textContent = ''; closeAuth(); onAuthChange(); }
+    else { var found = users.find(function(u){ return u.username.toLowerCase() === username.toLowerCase() && u.password === password; }); if (!found) { errEl.textContent = 'Invalid username or password.'; return; } currentUser = found.username; setSession({ username: found.username, created: found.created }); recordVisit(); closeAuth(); onAuthChange(); }
 }
 function logout() { currentUser = null; clearSession(); cart = []; onAuthChange(); updateCart(); }
 document.addEventListener('keydown', function(e) { if (e.key === 'Enter' && document.getElementById('authModal').classList.contains('open')) submitAuth(); });
 
 function onAuthChange() {
     var btns = document.getElementById('authBtns');
-    if (currentUser) {
-        btns.innerHTML = '<div class="user-badge">\uD83D\uDC64 ' + escHTML(currentUser) + ' <button class="logout-btn rp" onclick="createRipple(this,event);logout()">Logout</button></div>';
-        document.getElementById('cartButton').style.display = 'block';
-        document.getElementById('shareListBtn').style.display = 'block';
-        var saved = localStorage.getItem("sm_cart_" + currentUser);
-        if (saved) { try { cart = JSON.parse(saved); } catch(e) { cart = []; } }
-        updateCart();
-    } else {
-        btns.innerHTML = '<button class="login-btn rp" onclick="createRipple(this,event);openAuth(\'login\')">Login</button><button class="signup-btn rp" onclick="createRipple(this,event);openAuth(\'signup\')">Sign Up</button>';
-        document.getElementById('cartButton').style.display = 'none';
-        document.getElementById('shareListBtn').style.display = 'none';
-        if (document.getElementById('cartPanel').classList.contains('open')) closeCart();
-    }
+    if (currentUser) { btns.innerHTML = '<div class="user-badge">\uD83D\uDC64 ' + escHTML(currentUser) + ' <button class="logout-btn rp" onclick="createRipple(this,event);logout()">Logout</button></div>'; document.getElementById('cartButton').style.display = 'block'; document.getElementById('shareListBtn').style.display = 'block'; var saved = localStorage.getItem("sm_cart_" + currentUser); if (saved) { try { cart = JSON.parse(saved); } catch(e) { cart = []; } } updateCart(); }
+    else { btns.innerHTML = '<button class="login-btn rp" onclick="createRipple(this,event);openAuth(\'login\')">Login</button><button class="signup-btn rp" onclick="createRipple(this,event);openAuth(\'signup\')">Sign Up</button>'; document.getElementById('cartButton').style.display = 'none'; document.getElementById('shareListBtn').style.display = 'none'; if (document.getElementById('cartPanel').classList.contains('open')) closeCart(); }
     renderComments();
     if (shops.length) { buildHeader(); loadTable(); }
 }
 
-/* ================================================================
-   VISIT / CLICK TRACKING
-   ================================================================ */
-function recordVisit() {
-    if (!currentUser) return;
-    var key = "sm_visits_" + currentUser, visits = [];
-    try { visits = JSON.parse(localStorage.getItem(key)) || []; } catch(e) {}
-    visits.push({ date: new Date().toISOString() });
-    localStorage.setItem(key, JSON.stringify(visits));
-}
-function recordClick(item, shop, price) {
-    if (!currentUser) return;
-    var key = "sm_clicks_" + currentUser, clicks = [];
-    try { clicks = JSON.parse(localStorage.getItem(key)) || []; } catch(e) {}
-    clicks.push({ item: item, shop: shop, price: price, date: new Date().toISOString() });
-    localStorage.setItem(key, JSON.stringify(clicks));
-}
+function recordVisit() { if (!currentUser) return; var key = "sm_visits_" + currentUser, visits = []; try { visits = JSON.parse(localStorage.getItem(key)) || []; } catch(e) {} visits.push({ date: new Date().toISOString() }); localStorage.setItem(key, JSON.stringify(visits)); }
+function recordClick(item, shop, price) { if (!currentUser) return; var key = "sm_clicks_" + currentUser, clicks = []; try { clicks = JSON.parse(localStorage.getItem(key)) || []; } catch(e) {} clicks.push({ item: item, shop: shop, price: price, date: new Date().toISOString() }); localStorage.setItem(key, JSON.stringify(clicks)); }
 
-/* ================================================================
-   ITEM LIKES
-   ================================================================ */
 function getUserLikes() { if (!currentUser) return {}; try { return JSON.parse(localStorage.getItem("sm_likes_" + currentUser)) || {}; } catch(e) { return {}; } }
 function setUserLikes(l) { if (currentUser) localStorage.setItem("sm_likes_" + currentUser, JSON.stringify(l)); }
-function getAllLikeCounts() {
-    var counts = {};
-    getUsers().forEach(function(u) { try { var ul = JSON.parse(localStorage.getItem("sm_likes_" + u.username)) || {}; for (var k in ul) { if (ul[k]) counts[k] = (counts[k] || 0) + 1; } } catch(e) {} });
-    return counts;
-}
+function getAllLikeCounts() { var counts = {}; getUsers().forEach(function(u) { try { var ul = JSON.parse(localStorage.getItem("sm_likes_" + u.username)) || {}; for (var k in ul) { if (ul[k]) counts[k] = (counts[k] || 0) + 1; } } catch(e) {} }); return counts; }
 function toggleLike(item) { if (!currentUser) { openAuth('login'); return; } var l = getUserLikes(); l[item] = !l[item]; setUserLikes(l); loadTable(); }
 
-/* ================================================================
-   PRICE REACTIONS
-   ================================================================ */
 function getUserPriceRx() { if (!currentUser) return {}; try { return JSON.parse(localStorage.getItem("sm_prx_" + currentUser)) || {}; } catch(e) { return {}; } }
 function setUserPriceRx(r) { if (currentUser) localStorage.setItem("sm_prx_" + currentUser, JSON.stringify(r)); }
-function getAllPriceRxCounts() {
-    var counts = {};
-    getUsers().forEach(function(u) { try { var d = JSON.parse(localStorage.getItem("sm_prx_" + u.username)) || {}; for (var k in d) { if (d[k]) counts[k] = (counts[k] || 0) + 1; } } catch(e) {} });
-    return counts;
-}
-function togglePriceReaction(key) {
-    if (!currentUser) { openAuth('login'); return; }
-    if (lpFired) return;
-    var r = getUserPriceRx();
-    r[key] = r[key] ? null : '👍';
-    setUserPriceRx(r);
-    loadTable();
-}
-function setPriceReaction(key, emoji) {
-    if (!currentUser) return;
-    var r = getUserPriceRx();
-    r[key] = (r[key] === emoji) ? null : emoji;
-    setUserPriceRx(r);
-    loadTable();
-}
+function getAllPriceRxCounts() { var counts = {}; getUsers().forEach(function(u) { try { var d = JSON.parse(localStorage.getItem("sm_prx_" + u.username)) || {}; for (var k in d) { if (d[k]) counts[k] = (counts[k] || 0) + 1; } } catch(e) {} }); return counts; }
+function togglePriceReaction(key) { if (!currentUser) { openAuth('login'); return; } if (lpFired) return; var r = getUserPriceRx(); r[key] = r[key] ? null : '👍'; setUserPriceRx(r); loadTable(); }
+function setPriceReaction(key, emoji) { if (!currentUser) return; var r = getUserPriceRx(); r[key] = (r[key] === emoji) ? null : emoji; setUserPriceRx(r); loadTable(); }
 
-/* ================================================================
-   SHOP REACTIONS
-   ================================================================ */
 function getUserShopRx() { if (!currentUser) return {}; try { return JSON.parse(localStorage.getItem("sm_srx_" + currentUser)) || {}; } catch(e) { return {}; } }
 function setUserShopRx(r) { if (currentUser) localStorage.setItem("sm_srx_" + currentUser, JSON.stringify(r)); }
-function getAllShopRxCounts() {
-    var counts = {};
-    getUsers().forEach(function(u) { try { var d = JSON.parse(localStorage.getItem("sm_srx_" + u.username)) || {}; for (var k in d) { if (d[k]) counts[k] = (counts[k] || 0) + 1; } } catch(e) {} });
-    return counts;
-}
-function toggleShopReaction(shop) {
-    if (!currentUser) { openAuth('login'); return; }
-    if (lpFired) return;
-    var r = getUserShopRx();
-    r[shop] = r[shop] ? null : '👍';
-    setUserShopRx(r);
-    buildHeader();
-}
-function setShopReaction(shop, emoji) {
-    if (!currentUser) return;
-    var r = getUserShopRx();
-    r[shop] = (r[shop] === emoji) ? null : emoji;
-    setUserShopRx(r);
-    buildHeader();
-}
+function getAllShopRxCounts() { var counts = {}; getUsers().forEach(function(u) { try { var d = JSON.parse(localStorage.getItem("sm_srx_" + u.username)) || {}; for (var k in d) { if (d[k]) counts[k] = (counts[k] || 0) + 1; } } catch(e) {} }); return counts; }
+function toggleShopReaction(shop) { if (!currentUser) { openAuth('login'); return; } if (lpFired) return; var r = getUserShopRx(); r[shop] = r[shop] ? null : '👍'; setUserShopRx(r); buildHeader(); }
+function setShopReaction(shop, emoji) { if (!currentUser) return; var r = getUserShopRx(); r[shop] = (r[shop] === emoji) ? null : emoji; setUserShopRx(r); buildHeader(); }
 
-/* ================================================================
-   SHOP STAR RATINGS
-   ================================================================ */
 function getUserShopRatings() { if (!currentUser) return {}; try { return JSON.parse(localStorage.getItem("sm_srt_" + currentUser)) || {}; } catch(e) { return {}; } }
 function setUserShopRatings(r) { if (currentUser) localStorage.setItem("sm_srt_" + currentUser, JSON.stringify(r)); }
-function getShopRatingAvg(shop) {
-    var total = 0, count = 0;
-    getUsers().forEach(function(u) { try { var d = JSON.parse(localStorage.getItem("sm_srt_" + u.username)) || {}; if (d[shop] && d[shop] > 0) { total += d[shop]; count++; } } catch(e) {} });
-    return count > 0 ? (total / count) : 0;
-}
-function setShopRating(shop, val) {
-    if (!currentUser) { openAuth('login'); return; }
-    var r = getUserShopRatings();
-    r[shop] = (r[shop] === val) ? 0 : val;
-    setUserShopRatings(r);
-    buildHeader();
-}
+function getShopRatingAvg(shop) { var total = 0, count = 0; getUsers().forEach(function(u) { try { var d = JSON.parse(localStorage.getItem("sm_srt_" + u.username)) || {}; if (d[shop] && d[shop] > 0) { total += d[shop]; count++; } } catch(e) {} }); return count > 0 ? (total / count) : 0; }
+function setShopRating(shop, val) { if (!currentUser) { openAuth('login'); return; } var r = getUserShopRatings(); r[shop] = (r[shop] === val) ? 0 : val; setUserShopRatings(r); buildHeader(); }
 
-/* ================================================================
-   COMMENT REACTIONS
-   ================================================================ */
 function getUserCmtRx() { if (!currentUser) return {}; try { return JSON.parse(localStorage.getItem("sm_crx_" + currentUser)) || {}; } catch(e) { return {}; } }
 function setUserCmtRx(r) { if (currentUser) localStorage.setItem("sm_crx_" + currentUser, JSON.stringify(r)); }
-function getAllCmtRxCounts() {
-    var counts = {};
-    getUsers().forEach(function(u) { try { var d = JSON.parse(localStorage.getItem("sm_crx_" + u.username)) || {}; for (var k in d) { if (d[k]) counts[k] = (counts[k] || 0) + 1; } } catch(e) {} });
-    return counts;
-}
-function toggleCmtReaction(cmtId) {
-    if (!currentUser) { openAuth('login'); return; }
-    if (lpFired) return;
-    var r = getUserCmtRx();
-    r[cmtId] = r[cmtId] ? null : '👍';
-    setUserCmtRx(r);
-    renderComments();
-}
-function setCmtReaction(cmtId, emoji) {
-    if (!currentUser) return;
-    var r = getUserCmtRx();
-    r[cmtId] = (r[cmtId] === emoji) ? null : emoji;
-    setUserCmtRx(r);
-    renderComments();
-}
+function getAllCmtRxCounts() { var counts = {}; getUsers().forEach(function(u) { try { var d = JSON.parse(localStorage.getItem("sm_crx_" + u.username)) || {}; for (var k in d) { if (d[k]) counts[k] = (counts[k] || 0) + 1; } } catch(e) {} }); return counts; }
+function toggleCmtReaction(cmtId) { if (!currentUser) { openAuth('login'); return; } if (lpFired) return; var r = getUserCmtRx(); r[cmtId] = r[cmtId] ? null : '👍'; setUserCmtRx(r); renderComments(); }
+function setCmtReaction(cmtId, emoji) { if (!currentUser) return; var r = getUserCmtRx(); r[cmtId] = (r[cmtId] === emoji) ? null : emoji; setUserCmtRx(r); renderComments(); }
+
+function shareList() { if (!currentUser) { openAuth('login'); return; } if (cart.length === 0) { alert("Your list is empty."); return; } var grouped = {}, total = 0; cart.forEach(function(c) { if (!grouped[c.shop]) grouped[c.shop] = []; grouped[c.shop].push(c); total += c.price; }); var text = "\uD83D\uDED2 " + currentUser + "'s shopMate List\n" + "\u2500".repeat(30) + "\n"; for (var shop in grouped) { text += "\n\uD83D\uDCCD " + shop + "\n"; grouped[shop].forEach(function(c) { text += "  " + c.item + " ... K" + c.price.toFixed(2) + "\n"; }); } var gst = total * 0.10; text += "\n" + "\u2500".repeat(30) + "\nSubtotal: K" + total.toFixed(2) + "\nGST 10%: K" + gst.toFixed(2) + "\nTOTAL: K" + (total + gst).toFixed(2) + "\n\nvia shopMate - Lae City"; if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(function() { alert("List copied to clipboard!"); }).catch(function() { fallbackCopy(text); }); } else { fallbackCopy(text); } }
+function fallbackCopy(text) { var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); alert("List copied to clipboard!"); } catch(e) { alert("Copy failed."); } document.body.removeChild(ta); }
 
 /* ================================================================
-   SHARE
+   CLOUD COMMENTS (Global for all users)
    ================================================================ */
-function shareList() {
-    if (!currentUser) { openAuth('login'); return; }
-    if (cart.length === 0) { alert("Your list is empty."); return; }
-    var grouped = {}, total = 0;
-    cart.forEach(function(c) { if (!grouped[c.shop]) grouped[c.shop] = []; grouped[c.shop].push(c); total += c.price; });
-    var text = "\uD83D\uDED2 " + currentUser + "'s shopMate List\n" + "\u2500".repeat(30) + "\n";
-    for (var shop in grouped) { text += "\n\uD83D\uDCCD " + shop + "\n"; grouped[shop].forEach(function(c) { text += "  " + c.item + " ... K" + c.price.toFixed(2) + "\n"; }); }
-    var gst = total * 0.10;
-    text += "\n" + "\u2500".repeat(30) + "\nSubtotal: K" + total.toFixed(2) + "\nGST 10%: K" + gst.toFixed(2) + "\nTOTAL: K" + (total + gst).toFixed(2) + "\n\nvia shopMate - Lae City";
-    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(function() { alert("List copied to clipboard!"); }).catch(function() { fallbackCopy(text); }); }
-    else { fallbackCopy(text); }
+async function loadGlobalComments() {
+    try { const res = await fetch('/api/comments'); globalComments = await res.json(); } catch(e) { globalComments = []; }
 }
-function fallbackCopy(text) {
-    var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px'; document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); alert("List copied to clipboard!"); } catch(e) { alert("Copy failed."); }
-    document.body.removeChild(ta);
-}
+function getComments() { return globalComments || []; }
 
-/* ================================================================
-   COMMENTS
-   ================================================================ */
-function getComments() {
-    var comments = [];
-    try { comments = JSON.parse(localStorage.getItem("sm_comments")) || []; } catch(e) {}
-    var migrated = false;
-    comments.forEach(function(c, i) {
-        if (!c.id) { c.id = 'cmt_' + new Date(c.date).getTime() + '_' + i; migrated = true; }
-        if (!c.replies) { c.replies = []; migrated = true; }
-        if (c.item === undefined || c.item === null) { c.item = ''; migrated = true; }
-        c.replies.forEach(function(r, j) {
-            if (!r.id) { r.id = 'rpl_' + new Date(r.date).getTime() + '_' + j; migrated = true; }
-        });
-    });
-    if (migrated) localStorage.setItem("sm_comments", JSON.stringify(comments));
-    return comments;
-}
-
-function addComment(text, item) {
+async function addComment(text, item) {
     if (!currentUser) { openAuth('login'); return; }
     if (!text || !text.trim()) return;
     var comments = getComments();
     comments.push({ id: 'cmt_' + Date.now() + '_' + Math.random().toString(36).substr(2,4), username: currentUser, text: text.trim(), item: item || '', date: new Date().toISOString(), replies: [] });
-    localStorage.setItem("sm_comments", JSON.stringify(comments));
-    var inp = document.getElementById('commentInput');
-    if (inp) inp.value = '';
-    var sel = document.getElementById('commentItemSelect');
-    if (sel) sel.value = '';
-    openReplyId = null;
-    renderComments();
+    try { await fetch('/api/comments', { method: 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(comments) }); globalComments = comments; } catch(e) { alert("Failed to post comment."); return; }
+    var inp = document.getElementById('commentInput'); if (inp) inp.value = '';
+    var sel = document.getElementById('commentItemSelect'); if (sel) sel.value = '';
+    openReplyId = null; renderComments();
 }
 
-function addReply(parentId, text) {
+async function addReply(parentId, text) {
     if (!currentUser || !text || !text.trim()) return;
-    var comments = getComments();
-    var parent = null;
+    var comments = getComments(); var parent = null;
     for (var i = 0; i < comments.length; i++) { if (comments[i].id === parentId) { parent = comments[i]; break; } }
     if (!parent) return;
     parent.replies.push({ id: 'rpl_' + Date.now() + '_' + Math.random().toString(36).substr(2,4), username: currentUser, text: text.trim(), date: new Date().toISOString() });
-    localStorage.setItem("sm_comments", JSON.stringify(comments));
-    openReplyId = null;
-    renderComments();
+    try { await fetch('/api/comments', { method: 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(comments) }); globalComments = comments; } catch(e) { alert("Failed to post reply."); return; }
+    openReplyId = null; renderComments();
 }
 
-function toggleReplyInput(cmtId) {
-    if (!currentUser) { openAuth('login'); return; }
-    openReplyId = (openReplyId === cmtId) ? null : cmtId;
-    renderComments();
-    if (openReplyId) {
-        setTimeout(function() {
-            var inp = document.getElementById('replyInput_' + cmtId);
-            if (inp) inp.focus();
-        }, 30);
-    }
-}
-
-function submitReply(parentId) {
-    var inp = document.getElementById('replyInput_' + parentId);
-    if (inp) addReply(parentId, inp.value);
-}
+function toggleReplyInput(cmtId) { if (!currentUser) { openAuth('login'); return; } openReplyId = (openReplyId === cmtId) ? null : cmtId; renderComments(); if (openReplyId) { setTimeout(function() { var inp = document.getElementById('replyInput_' + cmtId); if (inp) inp.focus(); }, 30); } }
+function submitReply(parentId) { var inp = document.getElementById('replyInput_' + parentId); if (inp) addReply(parentId, inp.value); }
 
 function renderComments() {
     var box = document.getElementById('commentsContent');
-    if (!currentUser) { box.innerHTML = '<div class="login-prompt">\uD83D\uDD12 Login to view and post comments</div>'; return; }
     var comments = getComments();
     var cmtRxs = getAllCmtRxCounts();
     var userCmtRx = getUserCmtRx();
 
     var itemOptions = '<option value="">-- General comment --</option>';
-    data.forEach(function(row) {
-        if (row.item) itemOptions += '<option value="' + escHTML(row.item) + '">' + escHTML(row.item) + '</option>';
-    });
+    data.forEach(function(row) { if (row.item) itemOptions += '<option value="' + escHTML(row.item) + '">' + escHTML(row.item) + '</option>'; });
 
     var html = '';
     if (comments.length === 0) {
         html = '<div style="text-align:center;color:#ccc;font-size:12px;padding:10px 0;">No comments yet. Be the first!</div>';
     } else {
         comments.slice().reverse().forEach(function(c) {
-            var d = new Date(c.date);
-            var ds = d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) + ' ' + d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-            var myRx = userCmtRx[c.id] || null;
-            var rxClass = myRx ? ' active' : '';
-            var rxCount = cmtRxs[c.id] || 0;
-            var rxCountStr = rxCount > 0 ? rxCount : '';
+            var d = new Date(c.date); var ds = d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) + ' ' + d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+            var myRx = userCmtRx[c.id] || null; var rxClass = myRx ? ' active' : ''; var rxCount = cmtRxs[c.id] || 0; var rxCountStr = rxCount > 0 ? rxCount : '';
             var itemTag = c.item ? '<span class="cmt-item-tag">\uD83D\uDCCB ' + escHTML(c.item) + '</span>' : '';
             html += '<div class="comment-item" id="cmt_' + c.id + '">';
             html += '<div class="comment-meta"><span class="comment-user">' + escHTML(c.username) + '</span> \u00B7 ' + ds + itemTag + '</div>';
@@ -743,12 +554,8 @@ function renderComments() {
             if (c.replies && c.replies.length > 0) {
                 html += '<div class="replies-container">';
                 c.replies.forEach(function(r) {
-                    var rd = new Date(r.date);
-                    var rds = rd.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) + ' ' + rd.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-                    var rMyRx = userCmtRx[r.id] || null;
-                    var rRxClass = rMyRx ? ' active' : '';
-                    var rRxCount = cmtRxs[r.id] || 0;
-                    var rRxCountStr = rRxCount > 0 ? rRxCount : '';
+                    var rd = new Date(r.date); var rds = rd.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) + ' ' + rd.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+                    var rMyRx = userCmtRx[r.id] || null; var rRxClass = rMyRx ? ' active' : ''; var rRxCount = cmtRxs[r.id] || 0; var rRxCountStr = rRxCount > 0 ? rRxCount : '';
                     html += '<div class="reply-item">';
                     html += '<div class="comment-meta"><span class="comment-user">' + escHTML(r.username) + '</span> \u00B7 ' + rds + '</div>';
                     html += '<div class="comment-text">' + escHTML(r.text) + '</div>';
@@ -758,85 +565,47 @@ function renderComments() {
                 });
                 html += '</div>';
             }
-            if (openReplyId === c.id) {
-                html += '<div class="reply-input-row"><input id="replyInput_' + c.id + '" placeholder="Write a reply..." onkeydown="if(event.key===\'Enter\')submitReply(\'' + c.id + '\')"><button onclick="createRipple(this,event);submitReply(\'' + c.id + '\')">Reply</button><button class="reply-cancel" onclick="createRipple(this,event);toggleReplyInput(\'' + c.id + '\')">Cancel</button></div>';
-            }
+            if (openReplyId === c.id) { html += '<div class="reply-input-row"><input id="replyInput_' + c.id + '" placeholder="Write a reply..." onkeydown="if(event.key===\'Enter\')submitReply(\'' + c.id + '\')"><button onclick="createRipple(this,event);submitReply(\'' + c.id + '\')">Reply</button><button class="reply-cancel" onclick="createRipple(this,event);toggleReplyInput(\'' + c.id + '\')">Cancel</button></div>'; }
             html += '</div>';
         });
     }
-    html += '<select id="commentItemSelect" class="cmt-item-select">' + itemOptions + '</select>';
-    html += '<div class="comments-input-row"><textarea id="commentInput" placeholder="Write a comment about the selected item..."></textarea><button onclick="createRipple(this,event);addComment(document.getElementById(\'commentInput\').value, document.getElementById(\'commentItemSelect\').value)">Post</button></div>';
+    
+    if (currentUser) {
+        html += '<select id="commentItemSelect" class="cmt-item-select">' + itemOptions + '</select>';
+        html += '<div class="comments-input-row"><textarea id="commentInput" placeholder="Write a comment about the selected item..."></textarea><button onclick="createRipple(this,event);addComment(document.getElementById(\'commentInput\').value, document.getElementById(\'commentItemSelect\').value)">Post</button></div>';
+    } else {
+        html += '<div class="login-prompt">\uD83D\uDD12 Login to post a comment</div>';
+    }
+    
     box.innerHTML = html;
 }
 
-/* ================================================================
-   SESSION RESTORE
-   ================================================================ */
-(function() {
-    var session = getSession();
-    if (session && session.username) {
-        var users = getUsers();
-        if (users.find(function(u){ return u.username === session.username; })) { currentUser = session.username; recordVisit(); }
-        else { clearSession(); }
-    }
-})();
+(function() { var session = getSession(); if (session && session.username) { var users = getUsers(); if (users.find(function(u){ return u.username === session.username; })) { currentUser = session.username; recordVisit(); } else { clearSession(); } } })();
 
-/* ================================================================
-   MAIN DATA
-   ================================================================ */
 async function refreshData() {
     try {
-        const res = await fetch('/api/data');
-        const json = await res.json();
+        const res = await fetch('/api/data'); const json = await res.json();
         shops = (json.shops||[]).map(function(s){ return typeof s==="string"?{name:s,logo:""}:{name:s.name||"Shop",logo:s.logo||""}; });
-        data = json.items||[];
-        ads = json.ads||[];
-        commodities = json.commodities||{};
+        data = json.items||[]; ads = json.ads||[]; commodities = json.commodities||{};
         data.forEach(function(r) { if(r.prices){while(r.prices.length<shops.length)r.prices.push(0);while(r.prices.length>shops.length)r.prices.pop();} });
-        buildHeader();
-        loadTable();
-        buildScrollingAds();
-        buildFuel();
-        buildCommodities();
-        showLastUpdated(json.lastUpdated);
-    } catch(e) {
-        document.getElementById("tableBody").innerHTML = '<tr><td colspan="99" style="color:red">Failed to load data.</td></tr>';
-    }
+        buildHeader(); loadTable(); buildScrollingAds(); buildFuel(); buildCommodities(); showLastUpdated(json.lastUpdated);
+        setupMobileView();
+    } catch(e) { document.getElementById("tableBody").innerHTML = '<tr><td colspan="99" style="color:red">Failed to load data.</td></tr>'; }
 }
 
-function showLastUpdated(ts) {
-    var el = document.getElementById("lastUpdated");
-    if (!ts) { el.textContent = ''; return; }
-    var d = new Date(ts);
-    el.textContent = 'Prices updated: ' + d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) + ' at ' + d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-}
+function showLastUpdated(ts) { var el = document.getElementById("lastUpdated"); if (!ts) { el.textContent = ''; return; } var d = new Date(ts); el.textContent = 'Prices updated: ' + d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) + ' at ' + d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }
 
-/* ================================================================
-   SHOP HEADER — 2 buttons: thumbs SVG + 5 stars, side by side
-   ================================================================ */
 function buildHeader() {
-    var shopRxs = getAllShopRxCounts();
-    var userShopRx = currentUser ? getUserShopRx() : {};
-    var userRatings = currentUser ? getUserShopRatings() : {};
-
+    var shopRxs = getAllShopRxCounts(); var userShopRx = currentUser ? getUserShopRx() : {}; var userRatings = currentUser ? getUserShopRatings() : {};
     var html = "<th>Item</th>";
     shops.forEach(function(s) {
         var logoHTML = (s.logo && s.logo.startsWith("data:image")) ? '<img src="' + s.logo + '" class="shop-logo">' : '';
         var interactHTML = '';
         if (currentUser) {
-            var mySRx = userShopRx[s.name] || null;
-            var sRxCount = shopRxs[s.name] || 0;
-            var sRxCountStr = sRxCount > 0 ? sRxCount : '';
-            /* Square thumbs button with SVG icon */
+            var mySRx = userShopRx[s.name] || null; var sRxCount = shopRxs[s.name] || 0; var sRxCountStr = sRxCount > 0 ? sRxCount : '';
             var thumbsHTML = '<div class="shop-thumbs-btn rp' + (mySRx ? ' active' : '') + '" onclick="createRipple(this,event);toggleShopReaction(' + escAttr(s.name) + ')" onmousedown="startLP(this,' + escAttr(s.name) + ',\'shop\')" onmouseup="cancelLP()" onmouseleave="cancelLP()" ontouchstart="startLP(this,' + escAttr(s.name) + ',\'shop\')" ontouchend="cancelLP()" ontouchcancel="cancelLP()" oncontextmenu="event.preventDefault()">' + thumbIcon(mySRx) + (sRxCountStr ? '<span class="st-count">' + sRxCountStr + '</span>' : '') + '</div>';
-            /* Star rating button — all 5 stars always visible */
-            var myRating = userRatings[s.name] || 0;
-            var avg = getShopRatingAvg(s.name);
-            var starsHTML = '<div class="shop-stars-btn">';
-            for (var v = 1; v <= 5; v++) {
-                starsHTML += '<span class="star rp' + (v <= myRating ? ' filled' : '') + '" onclick="event.stopPropagation();createRipple(this,event);setShopRating(' + escAttr(s.name) + ',' + v + ')">\u2605</span>';
-            }
-            starsHTML += '</div>';
+            var myRating = userRatings[s.name] || 0; var avg = getShopRatingAvg(s.name);
+            var starsHTML = '<div class="shop-stars-btn">'; for (var v = 1; v <= 5; v++) { starsHTML += '<span class="star rp' + (v <= myRating ? ' filled' : '') + '" onclick="event.stopPropagation();createRipple(this,event);setShopRating(' + escAttr(s.name) + ',' + v + ')">\u2605</span>'; } starsHTML += '</div>';
             var avgHTML = avg > 0 ? '<span class="star-avg">' + avg.toFixed(1) + '</span>' : '';
             interactHTML = '<div class="shop-interact">' + thumbsHTML + starsHTML + avgHTML + '</div>';
         }
@@ -845,203 +614,133 @@ function buildHeader() {
     document.getElementById("shopHeader").innerHTML = html;
 }
 
-/* ================================================================
-   PRICE TABLE — 2 buttons: thumbs SVG (2/5 left) + cart (3/5 right)
-   ================================================================ */
 function loadTable() {
-    var tbody = document.getElementById("tableBody");
-    tbody.innerHTML = "";
-    var likeCounts = getAllLikeCounts();
-    var userLikes = currentUser ? getUserLikes() : {};
-    var priceRxCounts = getAllPriceRxCounts();
-    var userPriceRx = currentUser ? getUserPriceRx() : {};
-
+    var tbody = document.getElementById("tableBody"); tbody.innerHTML = "";
+    var likeCounts = getAllLikeCounts(); var userLikes = currentUser ? getUserLikes() : {}; var priceRxCounts = getAllPriceRxCounts(); var userPriceRx = currentUser ? getUserPriceRx() : {};
     data.forEach(function(row) {
-        if (row.category) {
-            tbody.innerHTML += '<tr><td colspan="' + (shops.length + 1) + '" class="category">' + escHTML(row.category) + '</td></tr>';
-            return;
-        }
-        var validPrices = row.prices.filter(function(p){ return p > 0; });
-        var min = validPrices.length > 0 ? Math.min.apply(null, validPrices) : 0;
-
+        if (row.category) { tbody.innerHTML += '<tr><td colspan="' + (shops.length + 1) + '" class="category">' + escHTML(row.category) + '</td></tr>'; return; }
+        var validPrices = row.prices.filter(function(p){ return p > 0; }); var min = validPrices.length > 0 ? Math.min.apply(null, validPrices) : 0;
         var likeHTML = '';
-        if (currentUser) {
-            var liked = userLikes[row.item] ? 'liked' : '';
-            var cnt = likeCounts[row.item] || 0;
-            likeHTML = '<span class="like-btn rp ' + liked + '" onclick="event.stopPropagation();createRipple(this,event);toggleLike(' + escAttr(row.item) + ')">' + (liked ? '\u2764\uFE0F' : '\uD83E\uDD0D') + '</span><span class="like-count">' + (cnt || '') + '</span>';
-        }
-
+        if (currentUser) { var liked = userLikes[row.item] ? 'liked' : ''; var cnt = likeCounts[row.item] || 0; likeHTML = '<span class="like-btn rp ' + liked + '" onclick="event.stopPropagation();createRipple(this,event);toggleLike(' + escAttr(row.item) + ')">' + (liked ? '\u2764\uFE0F' : '\uD83E\uDD0D') + '</span><span class="like-count">' + (cnt || '') + '</span>'; }
         var html = '<tr><td>' + escHTML(row.item) + likeHTML + '</td>';
         row.prices.forEach(function(p, i) {
-            var isCheapest = p > 0 && p === min;
-            var cls = isCheapest ? 'cheapest' : '';
-
+            var isCheapest = p > 0 && p === min; var cls = isCheapest ? 'cheapest' : '';
             if (currentUser && p > 0) {
-                var pKey = row.item + '|' + shops[i].name;
-                var myPRx = userPriceRx[pKey] || null;
-                var pRxCount = priceRxCounts[pKey] || 0;
-                var pRxCountStr = pRxCount > 0 ? pRxCount : '';
-                /* Left 2/5: thumbs SVG button */
+                var pKey = row.item + '|' + shops[i].name; var myPRx = userPriceRx[pKey] || null; var pRxCount = priceRxCounts[pKey] || 0; var pRxCountStr = pRxCount > 0 ? pRxCount : '';
                 var thumbBtn = '<div class="price-thumb-btn rp" onclick="event.stopPropagation();createRipple(this,event);togglePriceReaction(' + escAttr(pKey) + ')" onmousedown="startLP(this,' + escAttr(pKey) + ',\'price\')" onmouseup="cancelLP()" onmouseleave="cancelLP()" ontouchstart="startLP(this,' + escAttr(pKey) + ',\'price\')" ontouchend="cancelLP()" ontouchcancel="cancelLP()" oncontextmenu="event.preventDefault()"><span class="pr-icon">' + thumbIcon(myPRx) + '</span><span class="pr-count">' + pRxCountStr + '</span></div>';
-                /* Right 3/5: price to cart with ripple */
                 var cartBtn = '<div class="price-cart-btn" onclick="event.stopPropagation();createRipple(this,event);addToCart(' + escAttr(row.item) + ',' + p + ',' + i + ');recordClick(' + escAttr(row.item) + ',' + escAttr(shops[i].name) + ',' + p + ')"><span class="pc-price">K' + p.toFixed(2) + '</span></div>';
-
                 html += '<td class="' + cls + '"><div class="price-cell-inner">' + thumbBtn + cartBtn + '</div></td>';
-            } else {
-                html += '<td class="' + cls + '">K' + p.toFixed(2) + '</td>';
-            }
+            } else { html += '<td class="' + cls + '">K' + p.toFixed(2) + '</td>'; }
         });
-        html += '</tr>';
-        tbody.innerHTML += html;
+        html += '</tr>'; tbody.innerHTML += html;
     });
 }
 
-/* ================================================================
-   SCROLLING ADS
-   ================================================================ */
 function buildScrollingAds() {
-    var box = document.getElementById("scrollContent");
-    var visibleAds = ads.filter(function(a){ return a.text || a.image; });
+    var box = document.getElementById("scrollContent"); var visibleAds = ads.filter(function(a){ return a.text || a.image; });
     if (!visibleAds.length) { box.innerHTML = '<div class="no-ads">No promos right now</div>'; box.className = 'scroll-content'; return; }
     var html = "";
-    visibleAds.forEach(function(ad) {
-        var tagClass = ad.type === 'announcement' ? 'announcement' : 'promo';
-        var tagText = ad.type === 'announcement' ? '\uD83D\uDCE2 Announcement' : '\uD83D\uDD25 Promo';
-        var imgHTML = ad.image ? '<img src="' + ad.image + '">' : '';
-        html += '<div class="scroll-ad"><div class="ad-tag ' + tagClass + '">' + tagText + '</div>' + imgHTML + '<div class="ad-text">' + (ad.text || '') + '</div></div>';
-    });
+    visibleAds.forEach(function(ad) { var tagClass = ad.type === 'announcement' ? 'announcement' : 'promo'; var tagText = ad.type === 'announcement' ? '\uD83D\uDCE2 Announcement' : '\uD83D\uDD25 Promo'; var imgHTML = ad.image ? '<img src="' + ad.image + '">' : ''; html += '<div class="scroll-ad"><div class="ad-tag ' + tagClass + '">' + tagText + '</div>' + imgHTML + '<div class="ad-text">' + (ad.text || '') + '</div></div>'; });
     if (visibleAds.length === 1) { box.innerHTML = html; box.className = 'scroll-content'; }
     else { box.innerHTML = html + html; box.className = 'scroll-content scroll-animate'; }
 }
 
-/* ================================================================
-   WEATHER
-   ================================================================ */
 async function loadWeather() {
     var box = document.getElementById("weatherBox");
-    try {
-        const res = await fetch('https://wttr.in/Lae,Papua+New+Guinea?format=j1');
-        const json = await res.json();
-        var cur = json.current_condition[0];
-        var temp = cur.temp_C, desc = cur.weatherDesc[0].value, humidity = cur.humidity, wind = cur.windspeedKmph;
-        var icon = '\uD83C\uDF24';
-        if (desc.includes('Rain') || desc.includes('Drizzle')) icon = '\uD83C\uDF27';
-        else if (desc.includes('Cloud') || desc.includes('Overcast')) icon = '\u2601\uFE0F';
-        else if (desc.includes('Sunny') || desc.includes('Clear')) icon = '\u2600\uFE0F';
-        else if (desc.includes('Thunder')) icon = '\u26C8';
-        else if (desc.includes('Fog') || desc.includes('Mist')) icon = '\uD83C\uDF2B';
-        box.innerHTML = '<div class="ib-title">\uD83C\uDF24 Lae Weather</div><p class="w-icon">' + icon + '</p><p class="w-temp">' + temp + '\u00B0C</p><p class="w-desc">' + desc + '</p><p class="w-detail">Humidity ' + humidity + '% \u00B7 Wind ' + wind + 'km/h</p>';
-    } catch(e) {
-        box.innerHTML = '<div class="ib-title">\uD83C\uDF24 Lae Weather</div><p class="w-icon">\uD83C\uDF24</p><p class="w-temp">--</p><p class="w-desc">Unavailable</p><p class="w-detail"></p>';
-    }
+    try { const res = await fetch('https://wttr.in/Lae,Papua+New+Guinea?format=j1'); const json = await res.json(); var cur = json.current_condition[0]; var temp = cur.temp_C, desc = cur.weatherDesc[0].value, humidity = cur.humidity, wind = cur.windspeedKmph; var icon = '\uD83C\uDF24'; if (desc.includes('Rain') || desc.includes('Drizzle')) icon = '\uD83C\uDF27'; else if (desc.includes('Cloud') || desc.includes('Overcast')) icon = '\u2601\uFE0F'; else if (desc.includes('Sunny') || desc.includes('Clear')) icon = '\u2600\uFE0F'; else if (desc.includes('Thunder')) icon = '\u26C8'; else if (desc.includes('Fog') || desc.includes('Mist')) icon = '\uD83C\uDF2B'; box.innerHTML = '<div class="ib-title">\uD83C\uDF24 Lae Weather</div><p class="w-icon">' + icon + '</p><p class="w-temp">' + temp + '\u00B0C</p><p class="w-desc">' + desc + '</p><p class="w-detail">Humidity ' + humidity + '% \u00B7 Wind ' + wind + 'km/h</p>'; }
+    catch(e) { box.innerHTML = '<div class="ib-title">\uD83C\uDF24 Lae Weather</div><p class="w-icon">\uD83C\uDF24</p><p class="w-temp">--</p><p class="w-desc">Unavailable</p><p class="w-detail"></p>'; }
 }
 
-/* ================================================================
-   EXCHANGE RATES
-   ================================================================ */
 async function loadRates() {
-    var box = document.getElementById("ratesBox");
-    var pairs = [{code:'AUD',label:'AUD'},{code:'USD',label:'USD'},{code:'CNY',label:'CNY'},{code:'FJD',label:'FJD'},{code:'IDR',label:'IDR'},{code:'SBD',label:'SBD'},{code:'NZD',label:'NZD'},{code:'PHP',label:'PHP'}];
-    try {
-        const res = await fetch('https://api.exchangerate-api.com/v4/latest/PGK');
-        const json = await res.json();
-        var rates = json.rates;
-        var html = '<div class="ib-title">\uD83D\uDCB1 PGK Rates</div>';
-        pairs.forEach(function(p) {
-            var val = rates[p.code];
-            if (!val) { html += '<div class="er"><span class="er-cur">' + p.label + '</span><span class="er-val">N/A</span></div>'; return; }
-            var display;
-            if (val < 0.01) display = val.toFixed(4);
-            else if (val < 1) display = val.toFixed(3);
-            else if (val < 100) display = val.toFixed(2);
-            else display = val.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-            html += '<div class="er"><span class="er-cur">' + p.label + '</span><span class="er-val">' + display + '</span></div>';
-        });
-        box.innerHTML = html;
-    } catch(e) { box.innerHTML = '<div class="ib-title">\uD83D\uDCB1 PGK Rates</div><span style="color:#ccc">Unavailable</span>'; }
+    var box = document.getElementById("ratesBox"); var pairs = [{code:'AUD',label:'AUD'},{code:'USD',label:'USD'},{code:'CNY',label:'CNY'},{code:'FJD',label:'FJD'},{code:'IDR',label:'IDR'},{code:'SBD',label:'SBD'},{code:'NZD',label:'NZD'},{code:'PHP',label:'PHP'}];
+    try { const res = await fetch('https://api.exchangerate-api.com/v4/latest/PGK'); const json = await res.json(); var rates = json.rates; var html = '<div class="ib-title">\uD83D\uDCB1 PGK Rates</div>'; pairs.forEach(function(p) { var val = rates[p.code]; if (!val) { html += '<div class="er"><span class="er-cur">' + p.label + '</span><span class="er-val">N/A</span></div>'; return; } var display; if (val < 0.01) display = val.toFixed(4); else if (val < 1) display = val.toFixed(3); else if (val < 100) display = val.toFixed(2); else display = val.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ','); html += '<div class="er"><span class="er-cur">' + p.label + '</span><span class="er-val">' + display + '</span></div>'; }); box.innerHTML = html; }
+    catch(e) { box.innerHTML = '<div class="ib-title">\uD83D\uDCB1 PGK Rates</div><span style="color:#ccc">Unavailable</span>'; }
 }
 
-/* ================================================================
-   FUEL
-   ================================================================ */
-function buildFuel() {
-    var box = document.getElementById("fuelBox");
-    var html = '<div class="ib-title">\u26FD Fuel (K/L)</div>';
-    ["Petrol (L)","Diesel (L)","Kerosene (L)"].forEach(function(name) {
-        var val = commodities[name];
-        html += '<div class="fr"><span class="fr-label">' + name.replace(' (L)','') + '</span><span class="fr-val">' + (val ? 'K' + val : 'N/A') + '</span></div>';
-    });
-    box.innerHTML = html;
-}
+function buildFuel() { var box = document.getElementById("fuelBox"); var html = '<div class="ib-title">\u26FD Fuel (K/L)</div>'; ["Petrol (L)","Diesel (L)","Kerosene (L)"].forEach(function(name) { var val = commodities[name]; html += '<div class="fr"><span class="fr-label">' + name.replace(' (L)','') + '</span><span class="fr-val">' + (val ? 'K' + val : 'N/A') + '</span></div>'; }); box.innerHTML = html; }
+function buildCommodities() { var box = document.getElementById("commBox"); var html = '<div class="ib-title">\uD83D\uDCC8 Metals, Logs & Tuna</div>'; ["Gold (oz)","Silver (oz)","Copper (lb)","Balsa Wood","Kwila","Eagle Wood","Rose Wood","Pine","Tuna (kg)"].forEach(function(name) { var val = commodities[name]; var short = name.replace(' (oz)','').replace(' (lb)','').replace(' (kg)',''); html += '<div class="cr"><span class="cr-label">' + short + '</span><span class="cr-val">' + (val ? 'K' + val : 'N/A') + '</span></div>'; }); box.innerHTML = html; }
 
-/* ================================================================
-   COMMODITIES
-   ================================================================ */
-function buildCommodities() {
-    var box = document.getElementById("commBox");
-    var html = '<div class="ib-title">\uD83D\uDCC8 Metals, Logs & Tuna</div>';
-    ["Gold (oz)","Silver (oz)","Copper (lb)","Balsa Wood","Kwila","Eagle Wood","Rose Wood","Pine","Tuna (kg)"].forEach(function(name) {
-        var val = commodities[name];
-        var short = name.replace(' (oz)','').replace(' (lb)','').replace(' (kg)','');
-        html += '<div class="cr"><span class="cr-label">' + short + '</span><span class="cr-val">' + (val ? 'K' + val : 'N/A') + '</span></div>';
-    });
-    box.innerHTML = html;
-}
-
-/* ================================================================
-   CART
-   ================================================================ */
-function addToCart(item, price, shopIdx) {
-    if (price <= 0) return;
-    if (!shops[shopIdx]) return;
-    cart.push({ item: item, price: price, shop: shops[shopIdx].name });
-    updateCart();
-}
+function addToCart(item, price, shopIdx) { if (price <= 0) return; if (!shops[shopIdx]) return; cart.push({ item: item, price: price, shop: shops[shopIdx].name }); updateCart(); }
 function removeItem(i) { cart.splice(i, 1); updateCart(); }
-
 function updateCart() {
-    var grouped = {}, total = 0;
-    cart.forEach(function(c, idx) {
-        if (!grouped[c.shop]) grouped[c.shop] = [];
-        grouped[c.shop].push({ item: c.item, price: c.price, index: idx });
-        total += c.price;
-    });
-    var box = document.getElementById("cartItems");
-    box.innerHTML = "";
-    for (var shop in grouped) {
-        var sub = 0;
-        box.innerHTML += '<div class="shop-group"><b>' + escHTML(shop) + '</b>';
-        grouped[shop].forEach(function(c) {
-            sub += c.price;
-            box.innerHTML += '<div class="item-row"><span>' + escHTML(c.item) + '</span><span>K' + c.price.toFixed(2) + ' <span class="remove-btn" onclick="removeItem(' + c.index + ')">\uD83D\uDDD1</span></span></div>';
-        });
-        box.innerHTML += '<div><i>Subtotal: K' + sub.toFixed(2) + '</i></div></div>';
-    }
-    var gst = total * 0.10, grand = total + gst;
-    document.getElementById("subTotal").innerText = total.toFixed(2);
-    document.getElementById("gst").innerText = gst.toFixed(2);
-    document.getElementById("grandTotal").innerText = grand.toFixed(2);
-    document.getElementById("cartTotal").innerText = grand.toFixed(2);
-    document.getElementById("cartCount").innerText = cart.length;
-    if (currentUser) {
-        localStorage.setItem("sm_cart_" + currentUser, JSON.stringify(cart));
-    } else {
-        localStorage.setItem("shoppingList", JSON.stringify(cart));
-    }
+    var grouped = {}, total = 0; cart.forEach(function(c, idx) { if (!grouped[c.shop]) grouped[c.shop] = []; grouped[c.shop].push({ item: c.item, price: c.price, index: idx }); total += c.price; });
+    var box = document.getElementById("cartItems"); box.innerHTML = "";
+    for (var shop in grouped) { var sub = 0; box.innerHTML += '<div class="shop-group"><b>' + escHTML(shop) + '</b>'; grouped[shop].forEach(function(c) { sub += c.price; box.innerHTML += '<div class="item-row"><span>' + escHTML(c.item) + '</span><span>K' + c.price.toFixed(2) + ' <span class="remove-btn" onclick="removeItem(' + c.index + ')">\uD83D\uDDD1</span></span></div>'; }); box.innerHTML += '<div><i>Subtotal: K' + sub.toFixed(2) + '</i></div></div>'; }
+    var gst = total * 0.10, grand = total + gst; document.getElementById("subTotal").innerText = total.toFixed(2); document.getElementById("gst").innerText = gst.toFixed(2); document.getElementById("grandTotal").innerText = grand.toFixed(2); document.getElementById("cartTotal").innerText = grand.toFixed(2); document.getElementById("cartCount").innerText = cart.length;
+    if (currentUser) { localStorage.setItem("sm_cart_" + currentUser, JSON.stringify(cart)); } else { localStorage.setItem("shoppingList", JSON.stringify(cart)); }
 }
-
-function openCart() {
-    if (!currentUser) { openAuth('login'); return; }
-    document.getElementById("cartPanel").classList.add("open");
-    document.getElementById("overlay").style.display = "block";
-}
-function closeCart() {
-    document.getElementById("cartPanel").classList.remove("open");
-    document.getElementById("overlay").style.display = "none";
-}
+function openCart() { if (!currentUser) { openAuth('login'); return; } document.getElementById("cartPanel").classList.add("open"); document.getElementById("overlay").style.display = "block"; }
+function closeCart() { document.getElementById("cartPanel").classList.remove("open"); document.getElementById("overlay").style.display = "none"; }
 function printList() { window.print(); }
 function saveList() { if (!currentUser) { openAuth('login'); return; } alert("List saved automatically to your browser."); }
 function loadLastList() { if (!currentUser) { openAuth('login'); return; } alert("List loads automatically from your browser memory."); }
+
+/* ================================================================
+   MOBILE VIEW RESIZER (Moves info/individual ads to horizontal track)
+   ================================================================ */
+function setupMobileView() {
+    var isMobile = window.innerWidth <= 700;
+    var ticker = document.getElementById('mobileTicker');
+    var layout = document.querySelector('.page-layout');
+    var tableCont = document.querySelector('.table-container');
+    var infoStrip = document.getElementById('infoStrip');
+    var adsSidebar = document.getElementById('adsSidebar');
+
+    if (isMobile) {
+        if (!ticker) {
+            ticker = document.createElement('div');
+            ticker.id = 'mobileTicker';
+            layout.prepend(ticker);
+        }
+        
+        if (infoStrip.parentElement !== ticker) {
+            while(ticker.firstChild) ticker.removeChild(ticker.firstChild);
+            
+            // 1. Add info bubbles strip
+            ticker.appendChild(infoStrip);
+            
+            // 2. Extract individual ads to place them side-by-side
+            var scrollContent = document.getElementById('scrollContent');
+            var individualAds = scrollContent.querySelectorAll('.scroll-ad');
+            var adWrapper = document.createElement('div');
+            adWrapper.className = 'mobile-ad-strip';
+            
+            individualAds.forEach(function(ad) {
+                adWrapper.appendChild(ad);
+            });
+            ticker.appendChild(adWrapper);
+            
+            // Duplicate for seamless infinite loop
+            ticker.appendChild(infoStrip.cloneNode(true));
+            
+            var adWrapper2 = document.createElement('div');
+            adWrapper2.className = 'mobile-ad-strip';
+            individualAds.forEach(function(ad) {
+                adWrapper2.appendChild(ad.cloneNode(true));
+            });
+            ticker.appendChild(adWrapper2);
+        }
+    } else {
+        // PC VIEW: Put everything back exactly where it belongs
+        if (ticker) {
+            if (infoStrip.parentElement === ticker) tableCont.prepend(infoStrip);
+            
+            // Put individual ads back into scroll container
+            var adStrips = ticker.querySelectorAll('.mobile-ad-strip');
+            var scrollContent = document.getElementById('scrollContent');
+            if(adStrips.length > 0) {
+                while(adStrips[0].firstChild) {
+                    scrollContent.appendChild(adStrips[0].firstChild);
+                }
+            }
+            
+            ticker.remove();
+            
+            buildScrollingAds();
+        }
+    }
+}
+window.addEventListener('resize', setupMobileView);
 
 /* ================================================================
    BOOT
@@ -1049,6 +748,10 @@ function loadLastList() { if (!currentUser) { openAuth('login'); return; } alert
 refreshData();
 loadWeather();
 loadRates();
+loadGlobalComments().then(function() {
+    renderComments();
+    setupMobileView();
+});
 onAuthChange();
 </script>
 </body>
